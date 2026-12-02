@@ -117,6 +117,8 @@ try {
   await check("top-bar EN/ES button switches the language both ways", `
     const start = lang; $("langToggle").click(); const flipped = lang !== start && $("langToggle").textContent === lang.toUpperCase();
     $("langToggle").click(); return flipped && lang === start && $("lang").value === start;`);
+  await check("page text can't be selected, text boxes can", `
+    return getComputedStyle(document.body).userSelect === "none" && getComputedStyle($("user")).userSelect === "text";`);
   await check("empty username explains itself instead of calling the server", `
     $("user").value = ""; $("load").requestSubmit();
     return $("msg").className === "error" && $("user").classList.contains("bad")
