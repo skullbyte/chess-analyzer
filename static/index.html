@@ -63,6 +63,7 @@
   .preview div:nth-child(odd) { background: var(--light); } .preview div:nth-child(even) { background: var(--dark); }
   .preview img { width: 100%; height: 100%; display: block; }
   #openSettings { font-size: 18px; padding: 6px 12px; }
+  #langToggle { padding: 8px 10px; min-width: 44px; }
   .welcome { padding: 6px 4px; line-height: 1.5; }
   .welcome h2 { margin: 0 0 6px; font-size: 18px; }
   .welcome p { margin: 0 0 10px; }
@@ -204,7 +205,8 @@
   /* Phones: everything in one column, board as wide as the screen, big touch targets. */
   @media (max-width: 600px) {
     .top-inner { padding: 8px; gap: 6px; }
-    .logo { flex: 1 1 calc(100% - 70px); font-size: 16px; }
+    .logo { flex: 1 1 calc(100% - 130px); font-size: 16px; }
+    #langToggle { order: -1; min-height: 40px; }
     #openSettings { order: -1; margin-left: auto; min-height: 40px; }
     .logo { order: -2; }
     #source { flex: 0 0 auto; min-height: 40px; }
@@ -260,6 +262,7 @@
     </select>
     <input id="user" class="field" data-i18n-placeholder="user" placeholder="Usuario" autocomplete="off" spellcheck="false">
     <button class="btn" data-i18n="loadGames">Cargar partidas</button>
+    <button type="button" class="btn ghost" id="langToggle" title="English / Español">EN</button>
     <button type="button" class="btn ghost" id="openSettings" data-i18n-title="settings" title="Settings">⚙</button>
     <span id="msg"></span>
     <textarea id="pgn" class="field" data-i18n-placeholder="pgnPlaceholder" placeholder="Pega aquí uno o varios PGN" hidden></textarea>
@@ -472,6 +475,7 @@ function reasonText(reason) {
 
 /** Puts every fixed text of the page in the current language. */
 function translatePage() {
+  $("langToggle").textContent = lang.toUpperCase();
   document.documentElement.lang = lang;
   for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
   for (const node of document.querySelectorAll("[data-i18n-title]")) node.title = t(node.dataset.i18nTitle);
@@ -502,6 +506,11 @@ const GRAPH_MARKS = ["brilliant", "critical", "inaccuracy", "mistake", "miss", "
 $("profile").value = storage("profile") || "balanced";
 $("profile").addEventListener("change", () => storage("profile", $("profile").value));
 $("openSettings").onclick = () => $("settings").showModal();
+// Top-bar shortcut: flips the language select in Settings.
+$("langToggle").onclick = () => {
+  $("lang").value = lang === "es" ? "en" : "es";
+  $("lang").dispatchEvent(new Event("change"));
+};
 $("animOn").onchange = () => { animations = $("animOn").checked; storage("animations", animations ? "1" : "0"); };
 $("boardTheme").onchange = () => { boardTheme = $("boardTheme").value; storage("board", boardTheme); applyTheme(); };
 $("pieceSet").onchange = () => {
@@ -632,6 +641,8 @@ $("load").onsubmit = async (event) => {
     return badInput("user", t(me ? "badUser" : "noUser"));
   }
   if (source === "pgn" && !$("pgn").value.trim()) return badInput("pgn", t("noPgn"));
+  $("user").classList.remove("bad");
+  $("pgn").classList.remove("bad");
   setMsg(t("loading"));
   try {
     const res = source === "pgn"
