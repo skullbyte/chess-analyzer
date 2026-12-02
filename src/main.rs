@@ -1,5 +1,10 @@
+// The desktop app on Windows shouldn't open a console window next to its own.
+#![cfg_attr(all(windows, feature = "desktop"), windows_subsystem = "windows")]
+
 mod assets;
 mod classify;
+#[cfg(feature = "desktop")]
+mod desktop;
 mod engine;
 mod game;
 mod import;
@@ -18,8 +23,12 @@ const USAGE: &str = "usage: chess-analyzer            (opens the app in your bro
 
 fn main() -> Result<(), BoxError> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    // No arguments (double-clicked): start the app and open it in the browser.
+    // No arguments (double-clicked): start the app in its own window (desktop
+    // build) or in the browser.
     if args.is_empty() {
+        #[cfg(feature = "desktop")]
+        return desktop::run();
+        #[cfg(not(feature = "desktop"))]
         return web::serve(true);
     }
     if args.first().map(String::as_str) == Some("serve") {

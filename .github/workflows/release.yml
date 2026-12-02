@@ -66,43 +66,33 @@ jobs:
       - name: Test
         run: cargo test --release
 
-      - name: Build
-        run: cargo build --release
-
-      - name: Package (Windows, macOS)
-        if: runner.os != 'Linux'
-        run: |
-          dir="chess-analyzer-${{ matrix.name }}"
-          mkdir "$dir"
-          if [ "$RUNNER_OS" = Windows ]; then
-            cp target/release/chess-analyzer.exe sf/stockfish.exe "$dir/"
-          else
-            cp target/release/chess-analyzer sf/stockfish "$dir/"
-          fi
-          cp sf/STOCKFISH-COPYING.txt sf/STOCKFISH-SOURCE.txt LICENSE README.md "$dir/"
-          if [ "$RUNNER_OS" = Windows ]; then
-            7z a -tzip "$dir.zip" "$dir" > /dev/null
-          else
-            zip -qr "$dir.zip" "$dir"
-          fi
-          echo "ASSET=$dir.zip" >> "$GITHUB_ENV"
-
-      - name: Package (Linux AppImage)
+      - name: Linux libraries for the desktop window
         if: runner.os == 'Linux'
         run: |
-          app=AppDir
-          mkdir -p "$app/usr/bin" "$app/usr/share/doc/chess-analyzer"
-          cp target/release/chess-analyzer sf/stockfish "$app/usr/bin/"
-          cp sf/STOCKFISH-COPYING.txt sf/STOCKFISH-SOURCE.txt LICENSE README.md "$app/usr/share/doc/chess-analyzer/"
-          cp static/img/classifications/brilliant.svg "$app/chess-analyzer.svg"
-          printf '[Desktop Entry]\nType=Application\nName=chess-analyzer\nComment=Free, private chess game review\nExec=chess-analyzer\nIcon=chess-analyzer\nCategories=Game;BoardGame;\nTerminal=false\n' \
-            > "$app/chess-analyzer.desktop"
-          printf '#!/bin/sh\nexec "$APPDIR/usr/bin/chess-analyzer" "$@"\n' > "$app/AppRun"
-          chmod +x "$app/AppRun"
-          curl -sSLo appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool "$app" "chess-analyzer-${{ matrix.name }}.AppImage"
-          echo "ASSET=chess-analyzer-${{ matrix.name }}.AppImage" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Tauri command-line tool
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build the desktop app
+        run: |
+          # Stockfish goes inside the app, next to our program ("sidecar").
+          triple=$(rustc -vV | sed -n 's/^host: //p')
+          mkdir -p binaries
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp sf/stockfish.exe "binaries/chess-analyzer-stockfish-$triple.exe"
+          else
+            cp sf/stockfish "binaries/chess-analyzer-stockfish-$triple"
+          fi
+          cp sf/STOCKFISH-COPYING.txt sf/STOCKFISH-SOURCE.txt binaries/
+          cargo tauri build --features desktop --config tauri.release.json
+          mkdir -p dist
+          find target/release/bundle -maxdepth 2 -type f \
+            \( -name '*.AppImage' -o -name '*.deb' -o -name '*-setup.exe' -o -name '*.dmg' \) \
+            -exec cp {} dist/ \;
+          ls -l dist
+          echo "ASSET=dist/*" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:

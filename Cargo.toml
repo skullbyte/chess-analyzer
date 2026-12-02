@@ -13,3 +13,11 @@ serde_json = "1"
 shakmaty = "0.30"
 tokio = { version = "1", features = ["rt-multi-thread", "net"] }
 ureq = "3.5"
+# Only for the desktop app (`--features desktop`): its own window instead of the browser.
+tauri = { version = "2", optional = true }
+
+[build-dependencies]
+tauri-build = { version = "2", optional = true }
+
+[features]
+desktop = ["dep:tauri", "dep:tauri-build"]

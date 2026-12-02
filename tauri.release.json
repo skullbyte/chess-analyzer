@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/chess-analyzer-stockfish"],
+    "resources": {
+      "binaries/STOCKFISH-COPYING.txt": "STOCKFISH-COPYING.txt",
+      "binaries/STOCKFISH-SOURCE.txt": "STOCKFISH-SOURCE.txt",
+      "LICENSE": "LICENSE"
+    }
+  }
+}

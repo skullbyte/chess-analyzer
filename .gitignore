@@ -9,3 +9,6 @@
 .mcp.json
 CLAUDE.md
 docs/PROGRESS.md
+
+# Stockfish copied in by the release workflow.
+/binaries/
