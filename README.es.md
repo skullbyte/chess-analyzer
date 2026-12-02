@@ -12,7 +12,7 @@ sin cuenta, sin subir nada y sin límite diario.
 
 > La interfaz está en inglés y en español (cámbiala arriba de la página).
 
-![chess-analyzer revisando la Partida de la Ópera de Morphy: el sacrificio de dama Qb8+ sale como brillante](docs/img/demo.gif)
+![chess-analyzer revisando la Partida de la Ópera de Morphy: el sacrificio de dama Qb8+ sale como brillante](docs/img/demo-es.gif)
 
 ---
 
