@@ -74,6 +74,9 @@ const ONLY_MOVE_GAP: f64 = 20.0;
 /// Brilliant: the best or nearly best move (Best or Excellent) that gives away
 /// at least this much (centipawns: a piece for a pawn)…
 const BRILLIANT_MIN_SACRIFICE: i32 = 200;
+/// In a position this won (or more), only the engine's own sacrifice, or one
+/// that forces mate, counts: there are many moves that keep a big win.
+const ALREADY_WINNING: f64 = 95.0;
 /// …and is still at least equal after it.
 const BRILLIANT_MIN_RESULT: f64 = 50.0;
 
@@ -452,8 +455,10 @@ pub fn classify(
     }
     let win_before = mover_win(before.score, mover, mover);
     let win_after = mover_win(after.score, mover, !mover);
-    let brilliant =
-        win_after >= BRILLIANT_MIN_RESULT && sacrificed(&cur, &played) >= BRILLIANT_MIN_SACRIFICE;
+    let forces_mate = mate_for(after.score, mover).is_some_and(|n| n > 0);
+    let brilliant = (win_before < ALREADY_WINNING || engine_move || forces_mate)
+        && win_after >= BRILLIANT_MIN_RESULT
+        && sacrificed(&cur, &played) >= BRILLIANT_MIN_SACRIFICE;
     if brilliant {
         return Some(Brilliant);
     }
@@ -1038,6 +1043,18 @@ mod tests {
         assert_eq!(run(GREEK_GIFT, "d3h7", &e, &e), Brilliant);
         let e = eval(Score::Cp(1500), "d3h7");
         assert_eq!(run(GREEK_GIFT, "d3h7", &e, &e), Brilliant);
+    }
+
+    #[test]
+    fn in_a_won_position_only_the_engines_sacrifice_is_brilliant() {
+        // At +9 a sacrifice the engine didn't pick is just a good move: a win
+        // that big leaves many moves that keep it.
+        let before = eval(Score::Cp(900), "e1g1");
+        let after_eval = eval(Score::Cp(900), "g8h7");
+        assert_eq!(run(GREEK_GIFT, "d3h7", &before, &after_eval), Best);
+        // Unless it forces mate.
+        let mates = eval(Score::Mate(5), "g8h7");
+        assert_eq!(run(GREEK_GIFT, "d3h7", &before, &mates), Brilliant);
     }
 
     #[test]

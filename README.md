@@ -37,7 +37,7 @@ no account, no uploads, no daily limit.
 
 | Label | Meaning |
 |---|---|
-| Brilliant (`!!`) | As good as the best move, and it gives away material on purpose: at least a piece for a pawn, or any sacrifice that forces checkmate. |
+| Brilliant (`!!`) | The best or almost the best move, and it gives away material on purpose (at least a piece for a pawn) while keeping you at least equal. In an already won position it only counts if it is the engine's own move or forces checkmate. |
 | Great (`!`) | The only good move. Every other move was much worse. |
 | Best | The engine's own choice, or just as good. |
 | Excellent | Almost as good as the best move. |

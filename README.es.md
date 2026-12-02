@@ -39,7 +39,7 @@ sin cuenta, sin subir nada y sin límite diario.
 
 | Etiqueta | Significado |
 |---|---|
-| Brillante (`!!`) | Tan buena como la mejor jugada, y entrega material a propósito: al menos una pieza por un peón, o cualquier sacrificio que fuerza jaque mate. |
+| Brillante (`!!`) | La mejor jugada o casi, y entrega material a propósito (al menos una pieza por un peón) sin dejar de estar al menos igualado. En una posición ya ganada solo cuenta si es la jugada del motor o fuerza jaque mate. |
 | Genial (`!`) | La única jugada buena. Todas las demás eran mucho peores. |
 | Mejor | La jugada que elegiría el motor, o una igual de buena. |
 | Excelente | Casi tan buena como la mejor. |

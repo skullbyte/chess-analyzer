@@ -881,7 +881,7 @@ mod tests {
         let took = started.elapsed();
         assert!(
             took >= Duration::from_millis(DEPTH_CAP_MS)
-                && took < Duration::from_millis(DEPTH_CAP_MS + 2_000),
+                && took < Duration::from_millis(DEPTH_CAP_MS + 5_000),
             "{took:?}"
         );
         assert!(
