@@ -119,6 +119,10 @@ try {
     $("langToggle").click(); return flipped && lang === start && $("lang").value === start;`);
   await check("page text can't be selected, text boxes can", `
     return getComputedStyle(document.body).userSelect === "none" && getComputedStyle($("user")).userSelect === "text";`);
+  await check("switching language doesn't move the top-bar buttons", `
+    const x = () => $("langToggle").getBoundingClientRect().left;
+    const before = x(); $("langToggle").click(); const after = x(); $("langToggle").click();
+    return Math.abs(before - after) < 1;`);
   await check("clicking outside Settings closes it", `
     $("openSettings").click();
     $("settings").dispatchEvent(new MouseEvent("click", { bubbles: true }));

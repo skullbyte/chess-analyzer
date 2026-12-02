@@ -74,6 +74,8 @@
   .preview img { width: 100%; height: 100%; display: block; }
   #openSettings { font-size: 18px; padding: 6px 12px; }
   #langToggle { padding: 8px 10px; min-width: 44px; }
+  /* Same width in every language, so the buttons after it don't jump when switching. */
+  @media (min-width: 601px) { .top-inner .btn[data-i18n="loadGames"] { min-width: 150px; } }
   .welcome { padding: 6px 4px; line-height: 1.5; }
   .welcome h2 { margin: 0 0 6px; font-size: 18px; }
   .welcome p { margin: 0 0 10px; }
