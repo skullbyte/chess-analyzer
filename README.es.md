@@ -12,6 +12,8 @@ sin cuenta, sin subir nada y sin límite diario.
 
 > La interfaz está en inglés y en español (cámbiala arriba de la página).
 
+![chess-analyzer revisando la Partida de la Ópera de Morphy: el sacrificio de dama Qb8+ sale como brillante](docs/img/demo.gif)
+
 ---
 
 ## Qué hace
@@ -74,6 +76,25 @@ tienes un 45 %. Has perdido 15 puntos, así que la jugada es un **error**.
 Ir muy por delante cambia menos de lo que parece: pasar de +10 a +8 te sigue
 dejando totalmente ganado, así que no se castiga como la misma caída en una
 posición igualada.
+
+## Pruebas de rendimiento
+
+![Jugadas brillantes encontradas: chess-analyzer 61 de 100, WintrChess 45 de 100](docs/img/bench-brilliant.svg)
+
+![Tiempo para revisar una partida: chess-analyzer 7,8 s a profundidad 20 y 15,6 s a profundidad 22, WintrChess 25 s a profundidad 20](docs/img/bench-speed.svg)
+
+- **Jugadas brillantes:** la [prueba de Chessigma](https://www.chessigma.com/benchmarks/brilliant)
+  toma 100 jugadas que chess.com marcó como brillantes. chess-analyzer
+  encuentra 61, WintrChess 45. (Chessigma dice que su analizador encuentra 93;
+  es su propio dato y su código es cerrado, así que no lo hemos podido comprobar.)
+- **Misma etiqueta que chess.com:** en 717 jugadas de 8 partidas reales
+  revisadas por chess.com, chess-analyzer pone la misma etiqueta el 66 % de las
+  veces. La mayoría de diferencias son de un solo escalón (Mejor frente a
+  Excelente), porque dos motores nunca ven una posición exactamente igual.
+- **Brillantes falsas:** 1 en esas 717 jugadas.
+- **Velocidad:** cada hilo del procesador analiza su propia posición, así que
+  la partida entera se hace a la vez. Revisar la misma partida da siempre el
+  mismo resultado.
 
 ## Cómo empezar
 

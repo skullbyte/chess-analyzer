@@ -721,7 +721,8 @@ mod tests {
     fn stockfish_falls_back_to_local_build_then_path() {
         let only_local = |p: &Path| p.starts_with("/home/u");
         let found = pick_stockfish(None, Some(Path::new("/app")), Some("/home/u"), only_local);
-        assert_eq!(found, "/home/u/.local/bin/stockfish");
+        let expected = Path::new("/home/u").join(".local/bin/stockfish");
+        assert_eq!(found, expected.to_string_lossy());
         let nothing = |_: &Path| false;
         assert_eq!(
             pick_stockfish(None, Some(Path::new("/app")), Some("/home/u"), nothing),

@@ -60,7 +60,8 @@ jobs:
           cp "$licence" sf/STOCKFISH-COPYING.txt
           printf 'Stockfish %s (GPL-3.0), unchanged.\nSource code: https://github.com/official-stockfish/Stockfish/tree/%s\n' \
             "$STOCKFISH_TAG" "$STOCKFISH_TAG" > sf/STOCKFISH-SOURCE.txt
-          echo "$PWD/sf" >> "$GITHUB_PATH"
+          # Windows programs need a Windows path (D:\a\...), not Git Bash's /d/a/...
+          if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$PWD/sf"; else echo "$PWD/sf"; fi >> "$GITHUB_PATH"
 
       - name: Test
         run: cargo test --release

@@ -12,6 +12,8 @@ no account, no uploads, no daily limit.
 
 > The interface is in English and Spanish (switch it at the top of the page).
 
+![chess-analyzer reviewing Morphy's Opera Game: the queen sacrifice Qb8+ is marked brilliant](docs/img/demo.gif)
+
 ---
 
 ## What it does
@@ -72,6 +74,24 @@ have 45 %. You lost 15 points, so the move is a **mistake**.
 Being up a lot changes less than you think: going from +10 to +8 still leaves
 you completely winning, so it isn't punished like the same drop in an equal
 position.
+
+## Benchmarks
+
+![Brilliant moves found: chess-analyzer 61 of 100, WintrChess 45 of 100](docs/img/bench-brilliant.svg)
+
+![Time to review one game: chess-analyzer 7.8 s at depth 20 and 15.6 s at depth 22, WintrChess 25 s at depth 20](docs/img/bench-speed.svg)
+
+- **Brilliant moves:** [Chessigma's benchmark](https://www.chessigma.com/benchmarks/brilliant)
+  takes 100 moves that chess.com called brilliant. chess-analyzer finds 61,
+  WintrChess 45. (Chessigma reports 93 for its own analyzer; that number is
+  theirs and closed source, so we could not check it.)
+- **Same label as chess.com:** on 717 moves from 8 real games reviewed by
+  chess.com, chess-analyzer gives the same label 66 % of the time. Most
+  differences are one step apart (Best vs Excellent), because two engines
+  never see a position exactly alike.
+- **False brilliants:** 1 in those 717 moves.
+- **Speed:** each processor thread analyses its own position, so the whole game
+  is done at once. Every review of the same game gives the same result.
 
 ## Getting started
 
