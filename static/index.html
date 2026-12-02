@@ -45,12 +45,14 @@
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   @media (prefers-reduced-motion: reduce) { .field.bad { animation: none; } }
   dialog#settings { background: var(--panel); color: var(--text); border: 1px solid var(--line);
-                    border-radius: 10px; padding: 0; width: min(420px, calc(100vw - 24px)); }
+                    border-radius: 10px; padding: 0; width: min(420px, calc(100vw - 24px));
+                    max-height: calc(100vh - 24px); overflow: auto; }
   dialog#settings::backdrop { background: rgba(0,0,0,.6); }
   .settings { display: grid; gap: 12px; padding: 16px; }
   .settings-head { display: flex; align-items: center; justify-content: space-between; }
   .settings h2 { margin: 0; font-size: 18px; }
   .settings .close { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .settings label, .settings .field { min-width: 0; max-width: 100%; }
   .settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
   .settings label.check { display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--text); }
   .settings label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
@@ -206,7 +208,8 @@
     #openSettings { order: -1; margin-left: auto; min-height: 40px; }
     .logo { order: -2; }
     #source { flex: 0 0 auto; min-height: 40px; }
-    #user { width: auto; flex: 1 1 100px; min-width: 0; min-height: 40px; }
+    #user { width: auto; flex: 1 1 40px; min-width: 0; min-height: 40px; }
+    #source { max-width: 110px; }
     .top-inner .btn[data-i18n="loadGames"] { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; }
     #msg { flex-basis: 100%; }
     .controls { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
@@ -508,7 +511,8 @@ $("pieceSet").onchange = () => {
   if (game) render();
 };
 // Language: the saved choice, else the browser's (Spanish or English).
-lang = storage("lang") || (navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
+lang = new URLSearchParams(location.search).get("lang") || storage("lang") || (navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
+if (!TEXT[lang]) lang = "en";
 $("lang").value = lang;
 translatePage();
 $("lang").addEventListener("change", () => {
