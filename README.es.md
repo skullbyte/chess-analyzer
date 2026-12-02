@@ -42,17 +42,17 @@ sin cuenta, sin subir nada y sin límite diario.
 
 | Etiqueta | Significado |
 |---|---|
-| Brillante (`!!`) | La mejor jugada o casi, y entrega material a propósito (al menos una pieza por un peón) sin dejar de estar al menos igualado. En una posición ya ganada solo cuenta si es la jugada del motor o fuerza jaque mate. |
-| Genial (`!`) | La única jugada buena. Todas las demás eran mucho peores. |
-| Mejor | La jugada que elegiría el motor, o una igual de buena. |
-| Excelente | Casi tan buena como la mejor. |
-| Buena | Una jugada razonable que pierde un poco. |
-| Imprecisión (`?!`) | Pierde una parte notable de tus opciones. |
-| Error (`?`) | Pierde una gran parte de tus opciones. |
-| Omisión | Dejas escapar una victoria: tu rival acaba de cometer un error grande y no lo castigas, o tenías un mate forzado y lo dejas pasar. |
-| Error grave (`??`) | Tira la partida, o te mete en un mate forzado. |
-| Teoría | Una jugada de apertura conocida. |
-| Forzada | La única jugada legal. |
+| <img src="static/img/classifications/brilliant.svg" width="20" alt=""> Brillante | La mejor jugada o casi, y entrega material a propósito (al menos una pieza por un peón) sin dejar de estar al menos igualado. En una posición ya ganada solo cuenta si es la jugada del motor o fuerza jaque mate. |
+| <img src="static/img/classifications/critical.svg" width="20" alt=""> Genial | La única jugada buena. Todas las demás eran mucho peores. |
+| <img src="static/img/classifications/best.svg" width="20" alt=""> Mejor | La jugada que elegiría el motor, o una igual de buena. |
+| <img src="static/img/classifications/excellent.svg" width="20" alt=""> Excelente | Casi tan buena como la mejor. |
+| <img src="static/img/classifications/okay.svg" width="20" alt=""> Buena | Una jugada razonable que pierde un poco. |
+| <img src="static/img/classifications/inaccuracy.svg" width="20" alt=""> Imprecisión | Pierde una parte notable de tus opciones. |
+| <img src="static/img/classifications/mistake.svg" width="20" alt=""> Error | Pierde una gran parte de tus opciones. |
+| <img src="static/img/classifications/miss.svg" width="20" alt=""> Omisión | Dejas escapar una victoria: tu rival acaba de cometer un error grande y no lo castigas, o tenías un mate forzado y lo dejas pasar. |
+| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Error grave | Tira la partida, o te mete en un mate forzado. |
+| <img src="static/img/classifications/theory.svg" width="20" alt=""> Teoría | Una jugada de apertura conocida. |
+| <img src="static/img/classifications/forced.svg" width="20" alt=""> Forzada | La única jugada legal. |
 
 ## Cómo se juzga una jugada
 

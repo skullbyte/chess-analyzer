@@ -40,17 +40,17 @@ no account, no uploads, no daily limit.
 
 | Label | Meaning |
 |---|---|
-| Brilliant (`!!`) | The best or almost the best move, and it gives away material on purpose (at least a piece for a pawn) while keeping you at least equal. In an already won position it only counts if it is the engine's own move or forces checkmate. |
-| Great (`!`) | The only good move. Every other move was much worse. |
-| Best | The engine's own choice, or just as good. |
-| Excellent | Almost as good as the best move. |
-| Good | A reasonable move that gives away a little. |
-| Inaccuracy (`?!`) | Gives away a noticeable part of your chances. |
-| Mistake (`?`) | Gives away a big part of your chances. |
-| Miss | Lets a win slip: your opponent just made a big mistake and you didn't punish it, or you had a forced mate and let it go. |
-| Blunder (`??`) | Throws the game away, or walks into a forced mate. |
-| Book | A well-known opening move. |
-| Forced | The only legal move. |
+| <img src="static/img/classifications/brilliant.svg" width="20" alt=""> Brilliant | The best or almost the best move, and it gives away material on purpose (at least a piece for a pawn) while keeping you at least equal. In an already won position it only counts if it is the engine's own move or forces checkmate. |
+| <img src="static/img/classifications/critical.svg" width="20" alt=""> Great | The only good move. Every other move was much worse. |
+| <img src="static/img/classifications/best.svg" width="20" alt=""> Best | The engine's own choice, or just as good. |
+| <img src="static/img/classifications/excellent.svg" width="20" alt=""> Excellent | Almost as good as the best move. |
+| <img src="static/img/classifications/okay.svg" width="20" alt=""> Good | A reasonable move that gives away a little. |
+| <img src="static/img/classifications/inaccuracy.svg" width="20" alt=""> Inaccuracy | Gives away a noticeable part of your chances. |
+| <img src="static/img/classifications/mistake.svg" width="20" alt=""> Mistake | Gives away a big part of your chances. |
+| <img src="static/img/classifications/miss.svg" width="20" alt=""> Miss | Lets a win slip: your opponent just made a big mistake and you didn't punish it, or you had a forced mate and let it go. |
+| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Blunder | Throws the game away, or walks into a forced mate. |
+| <img src="static/img/classifications/theory.svg" width="20" alt=""> Book | A well-known opening move. |
+| <img src="static/img/classifications/forced.svg" width="20" alt=""> Forced | The only legal move. |
 
 ## How a move is judged
 

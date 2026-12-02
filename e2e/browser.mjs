@@ -119,6 +119,10 @@ try {
     $("langToggle").click(); return flipped && lang === start && $("lang").value === start;`);
   await check("page text can't be selected, text boxes can", `
     return getComputedStyle(document.body).userSelect === "none" && getComputedStyle($("user")).userSelect === "text";`);
+  await check("clicking outside Settings closes it", `
+    $("openSettings").click();
+    $("settings").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    return !$("settings").open;`);
   await check("empty username explains itself instead of calling the server", `
     $("user").value = ""; $("load").requestSubmit();
     return $("msg").className === "error" && $("user").classList.contains("bad")

@@ -58,7 +58,14 @@
   .settings label, .settings .field { min-width: 0; max-width: 100%; }
   .settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
   .settings label.check { display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--text); }
-  .settings label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  /* Drawn by us: native checkboxes get clipped when resized in some engines. */
+  .settings label.check input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; margin: 0;
+    width: 20px; height: 20px; border-radius: 4px; border: 2px solid var(--line); background: var(--panel2);
+    cursor: pointer; display: grid; place-content: center; }
+  .settings label.check input:checked { background: var(--accent); border-color: var(--accent); }
+  .settings label.check input:checked::after { content: ""; width: 5px; height: 10px; margin-top: -2px;
+    border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .settings label.check input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .settings .field { color: var(--text); font-size: 15px; }
   .settings .muted { color: var(--muted); font-size: 12px; margin: 0; }
   .preview { display: grid; grid-template-columns: repeat(6, 1fr); border-radius: 4px; overflow: hidden; }
@@ -509,6 +516,8 @@ const GRAPH_MARKS = ["brilliant", "critical", "inaccuracy", "mistake", "miss", "
 $("profile").value = storage("profile") || "balanced";
 $("profile").addEventListener("change", () => storage("profile", $("profile").value));
 $("openSettings").onclick = () => $("settings").showModal();
+// A click outside the panel lands on the dialog itself (its backdrop): close it.
+$("settings").addEventListener("click", (event) => { if (event.target === $("settings")) $("settings").close(); });
 // Top-bar shortcut: flips the language select in Settings.
 $("langToggle").onclick = () => {
   $("lang").value = lang === "es" ? "en" : "es";
