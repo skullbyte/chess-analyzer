@@ -110,6 +110,15 @@
   .counts .n { font-weight: 800; text-align: center; min-width: 26px; }
   .counts img { width: 22px; height: 22px; }
   .counts .cname { font-size: 14px; }
+  #summary h3 { margin: 0 0 8px; font-size: 15px; }
+  .phases { display: grid; grid-template-columns: 1fr 60px 60px; gap: 4px 8px; font-size: 14px; margin-bottom: 14px; }
+  .phases .v { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .phases .head { color: var(--muted); font-size: 12px; text-align: center; }
+  .moments { display: grid; gap: 6px; margin-top: 12px; }
+  .moment { display: flex; align-items: center; gap: 8px; background: var(--panel2); border: 1px solid var(--line);
+            border-radius: 6px; padding: 6px 10px; cursor: pointer; color: var(--text); font: inherit; text-align: left; }
+  .moment:hover { border-color: var(--accent); }
+  .moment img { width: 22px; height: 22px; }
 
   #moveCard { display: flex; gap: 10px; align-items: flex-start; min-height: 64px; }
   #moveCard img { width: 32px; height: 32px; flex: none; }
@@ -164,6 +173,20 @@
   @media (max-width: 980px) {
     #review { grid-template-columns: 1fr; --size: min(680px, calc(100vw - 68px)); }
     .side { height: 70vh; }
+  }
+  /* Phones: everything in one column, board as wide as the screen, big touch targets. */
+  @media (max-width: 600px) {
+    .top-inner { padding: 8px; gap: 6px; }
+    .logo { width: 100%; font-size: 16px; }
+    .top-inner .field, .top-inner .btn { flex: 1 1 40%; min-height: 40px; }
+    #user { width: auto; flex-basis: 100%; }
+    #lang, #mute { flex: 0 0 auto; }
+    #review { padding: 8px; gap: 8px; --size: calc(100vw - 16px - 20px - 6px); }
+    .board-row { gap: 6px; }
+    #evalbar { width: 20px; }
+    .controls button { min-height: 44px; }
+    .side { height: auto; min-height: 60vh; overflow: visible; }
+    .tabs { position: sticky; top: 0; z-index: 2; }
   }
 </style>
 </head>
@@ -265,6 +288,7 @@
       </div>
       <div class="counts" id="counts"></div>
     </div>
+    <div class="section" data-tab="report" id="summary" hidden></div>
     <div class="section" data-tab="report">
       <div id="moveCard"></div>
       <div id="opening"></div>
@@ -303,6 +327,8 @@ const TEXT = {
     moveIs: "{san} is {name}", moveAccuracy: "Accuracy {n}%", depthN: "depth {n}",
     bestWas: "Best was {san}", you: "You", bot: "Stockfish level {n}",
     youWon: "You won!", youLost: "You lost", by: "by {reason} · {result}",
+    summary: "Game summary", keyMoments: "Key moments", opening: "Opening",
+    middlegame: "Middlegame", endgame: "Endgame",
     queen: "Queen", knight: "Knight", rook: "Rook", bishop: "Bishop",
     backToLast: "Go back to the last move (⏭) to keep playing", thinking: "Stockfish is thinking…",
     yourMove: "Your move", idle: "Pick a game in the Games tab or play in ♟ Play",
@@ -336,6 +362,8 @@ const TEXT = {
     moveIs: "{san} es {name}", moveAccuracy: "Precisión {n}%", depthN: "profundidad {n}",
     bestWas: "La mejor era {san}", you: "Tú", bot: "Stockfish nivel {n}",
     youWon: "¡Has ganado!", youLost: "Has perdido", by: "por {reason} · {result}",
+    summary: "Resumen de la partida", keyMoments: "Momentos clave", opening: "Apertura",
+    middlegame: "Medio juego", endgame: "Final",
     queen: "Dama", knight: "Caballo", rook: "Torre", bishop: "Alfil",
     backToLast: "Vuelve a la última jugada (⏭) para seguir", thinking: "Stockfish está pensando…",
     yourMove: "Te toca mover", idle: "Elige una partida en la pestaña Partidas o juega en ♟ Jugar",
@@ -695,6 +723,75 @@ function playerStats(colorIndex) {
   return { acc, counts };
 }
 
+// ---------- end-of-game summary ----------
+/** "opening" (first 10 moves), "endgame" (6 or fewer pieces besides kings and
+ *  pawns) or "middlegame", for the position a move was played from. */
+function phaseOf(plyIndex, fen) {
+  const pieces = (fen.split(" ")[0].match(/[nbrqNBRQ]/g) || []).length;
+  if (pieces <= 6) return "endgame";
+  return plyIndex < 20 ? "opening" : "middlegame";
+}
+
+/** Colour for an accuracy: green when great, then yellow, orange, red. */
+function accuracyColor(acc) {
+  return acc >= 90 ? CLASSES.best.color : acc >= 75 ? CLASSES.okay.color
+    : acc >= 60 ? CLASSES.inaccuracy.color : acc >= 45 ? CLASSES.mistake.color : CLASSES.blunder.color;
+}
+
+const PHASES = ["opening", "middlegame", "endgame"];
+const MOMENT_CLASSES = ["brilliant", "critical", "miss", "blunder", "mistake"];
+
+function renderSummary() {
+  const box = $("summary");
+  const done = game && game.plies.length && evals.length === fens.length && evals.every((e) => e);
+  box.hidden = !done;
+  if (!done) return;
+  // Mean move accuracy per phase and side.
+  const sums = {};
+  game.plies.forEach((ply, i) => {
+    const ev = evals[i + 1];
+    if (!ev || ev.accuracy == null) return;
+    const key = phaseOf(i, ply.fen_before) + sideToMove(ply.fen_before);
+    sums[key] = sums[key] || [0, 0];
+    sums[key][0] += ev.accuracy;
+    sums[key][1] += 1;
+  });
+  const phases = el("div", "phases");
+  phases.append(el("span"), el("span", "head", t("white")), el("span", "head", t("black")));
+  for (const phase of PHASES) {
+    phases.append(el("span", "", t(phase)));
+    for (const side of ["w", "b"]) {
+      const sum = sums[phase + side];
+      const cell = el("span", "v", sum ? (sum[0] / sum[1]).toFixed(0) : "–");
+      if (sum) cell.style.color = accuracyColor(sum[0] / sum[1]);
+      phases.append(cell);
+    }
+  }
+  // Key moments: brilliant and great moves, then the costliest errors.
+  const rank = (ev) => ev.classification === "brilliant" ? 200
+    : ev.classification === "critical" ? 150 : 100 - (ev.accuracy ?? 100);
+  const moments = game.plies
+    .map((ply, i) => ({ ply, i, ev: evals[i + 1] }))
+    .filter(({ ev }) => MOMENT_CLASSES.includes(ev.classification))
+    .sort((a, b) => rank(b.ev) - rank(a.ev))
+    .slice(0, 4)
+    .sort((a, b) => a.i - b.i);
+  const list = el("div", "moments");
+  for (const { ply, i, ev } of moments) {
+    const number = ply.fen_before.split(" ")[5] + (sideToMove(ply.fen_before) === "w" ? "." : "...");
+    const button = el("button", "moment");
+    button.type = "button";
+    button.append(icon(ev.classification), el("span", "", `${number} ${ply.san}`),
+                  el("span", "cname", t(ev.classification)));
+    button.lastChild.style.color = CLASSES[ev.classification].color;
+    button.onclick = () => go(i + 1);
+    list.append(button);
+  }
+  box.replaceChildren(el("h3", "", t("summary")), phases);
+  if (moments.length) box.append(el("h3", "", t("keyMoments")), list);
+  list.style.marginTop = "0";
+}
+
 function renderReport() {
   const w = playerStats(0), b = playerStats(1);
   // Game accuracy comes from the server (Lichess method), not a plain average.
@@ -702,6 +799,7 @@ function renderReport() {
   b.acc = gameAcc[1];
   $("whiteAcc").textContent = w.acc == null ? "–" : w.acc.toFixed(1);
   $("blackAcc").textContent = b.acc == null ? "–" : b.acc.toFixed(1);
+  renderSummary();
   const counts = $("counts");
   counts.replaceChildren();
   for (const c of REPORT_ORDER) {

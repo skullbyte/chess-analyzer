@@ -172,6 +172,9 @@ try {
     const done = await __t.until(() => $("status").textContent.startsWith("Análisis completo"), 60000);
     return { ok: done && evals.length === fens.length && document.querySelector('.tabs .on').dataset.show === "report"
              && $("whiteAcc").textContent !== "–", status: $("status").textContent, evals: evals.length, fens: fens.length };`);
+  await check("finished analysis shows the game summary with phases", `
+    return !$("summary").hidden && $("summary").textContent.includes("Resumen de la partida")
+      && $("summary").querySelectorAll(".phases .v").length === 6;`);
   await screenshot("4-report");
 
   // 4. Switching games while an analysis runs
