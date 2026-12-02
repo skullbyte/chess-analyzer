@@ -185,8 +185,11 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 - [Lichess](https://lichess.org), por ser increíble y abierto:
   los nombres de las aperturas ([lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0),
   la curva de probabilidad de ganar y el método de precisión.
-- Las piezas: el set de Lichess de Colin M.L. Burnett (GPL-2.0+), que tu
-  navegador carga desde Lichess; no viene dentro de la app. Sin internet la app
+- Las piezas: tu navegador las carga desde Lichess; no vienen dentro de la app.
+  Por defecto, el set de Colin M.L. Burnett (GPL-2.0+); en Ajustes puedes elegir
+  otros sets libres que aloja Lichess (Merida, Chessnut, Fantasy, Celtic,
+  Spatial, Mpchess, Pixel, Shapes, Mono; autores y licencias en el
+  [COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md) de Lichess). Sin internet la app
   muestra [Chessnut](https://github.com/LexLuengas/chessnut-pieces) de Alexis
   Luengas (Apache-2.0, licencia en `static/img/pieces/`).
 - Hecho con [Rust](https://www.rust-lang.org),

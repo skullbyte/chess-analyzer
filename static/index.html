@@ -41,6 +41,26 @@
 
   [hidden] { display: none !important; }
   #games { display: grid; gap: 8px; padding: 12px; overflow: auto; flex: 1; align-content: start; }
+  .field.bad { border-color: var(--blunder); animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+  @media (prefers-reduced-motion: reduce) { .field.bad { animation: none; } }
+  dialog#settings { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+                    border-radius: 10px; padding: 0; width: min(420px, calc(100vw - 24px)); }
+  dialog#settings::backdrop { background: rgba(0,0,0,.6); }
+  .settings { display: grid; gap: 12px; padding: 16px; }
+  .settings-head { display: flex; align-items: center; justify-content: space-between; }
+  .settings h2 { margin: 0; font-size: 18px; }
+  .settings .close { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .settings label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .settings label.check { display: flex; gap: 8px; align-items: center; font-size: 15px; color: var(--text); }
+  .settings label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .settings .field { color: var(--text); font-size: 15px; }
+  .settings .muted { color: var(--muted); font-size: 12px; margin: 0; }
+  .preview { display: grid; grid-template-columns: repeat(6, 1fr); border-radius: 4px; overflow: hidden; }
+  .preview div { aspect-ratio: 1; }
+  .preview div:nth-child(odd) { background: var(--light); } .preview div:nth-child(even) { background: var(--dark); }
+  .preview img { width: 100%; height: 100%; display: block; }
+  #openSettings { font-size: 18px; padding: 6px 12px; }
   .welcome { padding: 6px 4px; line-height: 1.5; }
   .welcome h2 { margin: 0 0 6px; font-size: 18px; }
   .welcome p { margin: 0 0 10px; }
@@ -182,10 +202,14 @@
   /* Phones: everything in one column, board as wide as the screen, big touch targets. */
   @media (max-width: 600px) {
     .top-inner { padding: 8px; gap: 6px; }
-    .logo { width: 100%; font-size: 16px; }
-    .top-inner .field, .top-inner .btn { flex: 1 1 40%; min-height: 40px; }
-    #user { width: auto; flex-basis: 100%; }
-    #lang, #mute { flex: 0 0 auto; }
+    .logo { flex: 1 1 calc(100% - 70px); font-size: 16px; }
+    #openSettings { order: -1; margin-left: auto; min-height: 40px; }
+    .logo { order: -2; }
+    #source { flex: 0 0 auto; min-height: 40px; }
+    #user { width: auto; flex: 1 1 100px; min-width: 0; min-height: 40px; }
+    .top-inner .btn[data-i18n="loadGames"] { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; }
+    #msg { flex-basis: 100%; }
+    .controls { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
     #review { padding: 8px; gap: 8px; --size: calc(100vw - 16px - 20px - 6px); }
     .board-row { gap: 6px; }
     #evalbar { width: 20px; }
@@ -196,6 +220,33 @@
 </style>
 </head>
 <body>
+<dialog id="settings">
+  <form method="dialog" class="settings">
+    <div class="settings-head"><h2 data-i18n="settings">Settings</h2><button class="close" aria-label="Close">✕</button></div>
+    <label><span data-i18n="language">Language</span>
+      <select id="lang" class="field"><option value="en">English</option><option value="es">Español</option></select></label>
+    <label><span data-i18n="depthTitle">Analysis precision</span>
+      <select id="depth" class="field">
+        <option value="20" data-i18n="depth20"></option>
+        <option value="" selected data-i18n="depth22"></option>
+        <option value="26" data-i18n="depth26"></option>
+      </select></label>
+    <label><span data-i18n="profileTitle">How much of the computer to use</span>
+      <select id="profile" class="field">
+        <option value="light" data-i18n="light"></option>
+        <option value="balanced" selected data-i18n="balanced"></option>
+        <option value="max" data-i18n="max"></option>
+      </select></label>
+    <label><span data-i18n="boardTheme">Board</span>
+      <select id="boardTheme" class="field"></select></label>
+    <label><span data-i18n="pieceSet">Pieces</span>
+      <select id="pieceSet" class="field"></select></label>
+    <div class="preview" id="themePreview"></div>
+    <label class="check"><input type="checkbox" id="soundOn"> <span data-i18n="sound">Sound</span></label>
+    <label class="check"><input type="checkbox" id="animOn"> <span data-i18n="animations">Animations</span></label>
+    <p class="muted" data-i18n="piecesCredit"></p>
+  </form>
+</dialog>
 <div class="top">
   <form class="top-inner" id="load">
     <div class="logo"><img src="/img/brilliant.svg" alt="">chess-analyzer</div>
@@ -205,21 +256,8 @@
       <option value="pgn">PGN</option>
     </select>
     <input id="user" class="field" data-i18n-placeholder="user" placeholder="Usuario" autocomplete="off" spellcheck="false">
-    <select id="depth" class="field" data-i18n-title="depthTitle" title="Precisión del análisis">
-      <option value="20" data-i18n="depth20">Rápido · profundidad 20</option>
-      <option value="" selected data-i18n="depth22">Preciso · profundidad 22</option>
-      <option value="26" data-i18n="depth26">Máximo · profundidad 26</option>
-    </select>
-    <select id="profile" class="field" data-i18n-title="profileTitle" title="Cuánto del ordenador usar">
-      <option value="light" data-i18n="light">Ligero · 2 hilos, ~0,6 GB</option>
-      <option value="balanced" selected data-i18n="balanced">Equilibrado · ¾ de los hilos</option>
-      <option value="max" data-i18n="max">Máxima potencia · todos los hilos</option>
-    </select>
     <button class="btn" data-i18n="loadGames">Cargar partidas</button>
-    <button type="button" class="btn ghost" id="mute" data-i18n-title="sound" title="Sonido">🔊</button>
-    <select id="lang" class="field" title="Language / Idioma">
-      <option value="en">EN</option><option value="es">ES</option>
-    </select>
+    <button type="button" class="btn ghost" id="openSettings" data-i18n-title="settings" title="Settings">⚙</button>
     <span id="msg"></span>
     <textarea id="pgn" class="field" data-i18n-placeholder="pgnPlaceholder" placeholder="Pega aquí uno o varios PGN" hidden></textarea>
   </form>
@@ -263,10 +301,10 @@
       <div class="play-row">
         <label><span data-i18n="level">Nivel</span>
           <select id="playLevel" class="field">
-            <option value="1" data-i18n="level1">1 · Principiante</option><option value="2">2</option>
-            <option value="3">3</option><option value="4" selected data-i18n="level4">4 · Intermedio</option>
-            <option value="5">5</option><option value="6" data-i18n="level6">6 · Avanzado</option>
-            <option value="7">7</option><option value="8" data-i18n="level8">8 · Máximo</option>
+            <option value="1" data-i18n="level1"></option><option value="2" data-i18n="level2"></option>
+            <option value="3" data-i18n="level3"></option><option value="4" selected data-i18n="level4"></option>
+            <option value="5" data-i18n="level5"></option><option value="6" data-i18n="level6"></option>
+            <option value="7" data-i18n="level7"></option><option value="8" data-i18n="level8"></option>
           </select></label>
         <label><span data-i18n="color">Color</span>
           <select id="playColor" class="field">
@@ -316,7 +354,8 @@ const TEXT = {
     close: "Close", analyseGame: "Analyse game", newGame: "New game", first: "Start",
     previous: "Previous (←)", next: "Next (→)", last: "End", flip: "Flip board",
     gamesTab: "Games", reportTab: "Report", playTab: "♟ Play", level: "Level",
-    level1: "1 · Beginner", level4: "4 · Intermediate", level6: "6 · Advanced", level8: "8 · Maximum",
+    level1: "Beginner 1", level2: "Beginner 2", level3: "Intermediate 1", level4: "Intermediate 2",
+    level5: "Advanced 1", level6: "Advanced 2", level7: "Expert", level8: "Maximum",
     color: "Color", white: "White", black: "Black", random: "Random",
     analyseThis: "Analyse this game", resign: "🏳 Resign", accuracy: "Accuracy",
     brilliant: "Brilliant", critical: "Great", best: "Best", excellent: "Excellent", okay: "Good",
@@ -330,7 +369,7 @@ const TEXT = {
     done: "Analysis complete · average depth {depth}",
     startPosition: "Starting position · use ← → to move", waiting: "{san} · waiting for the engine…",
     moveIs: "{san} is {name}", moveAccuracy: "Accuracy {n}%", depthN: "depth {n}",
-    bestWas: "Best was {san}", you: "You", bot: "Stockfish level {n}",
+    bestWas: "Best was {san}", you: "You",
     youWon: "You won!", youLost: "You lost", by: "by {reason} · {result}",
     welcomeTitle: "Review your chess games for free",
     welcomeText: "Stockfish checks every move and tells you which were brilliant and which were mistakes.",
@@ -338,6 +377,20 @@ const TEXT = {
     welcome2: "Press Load games and pick one.",
     welcome3: "Or paste any game as PGN, or play against Stockfish in ♟ Play.",
     welcomePrivacy: "Everything runs on your computer: no account, no uploads, no daily limit.",
+    settings: "Settings", language: "Language", boardTheme: "Board", pieceSet: "Pieces",
+    animations: "Animations", piecesCredit: "Pieces from Lichess (free licences). Without internet, the built-in set is used.",
+    board_brown: "Brown", board_green: "Green", board_blue: "Blue", board_grey: "Grey",
+    board_purple: "Purple", board_wood: "Wood",
+    noUser: "Type your username first.",
+    badUser: "Usernames only have letters, numbers, _ and -.",
+    noPgn: "Paste a game in PGN format first.",
+    userNotFound: "There's no player called “{user}” on that site. Check the spelling, or the site.",
+    noGames: "{user} has no games there yet.",
+    noPgnGames: "No games found in that text. A PGN looks like: 1. e4 e5 2. Nf3 …",
+    badPgn: "That PGN couldn't be read. Copy it again from the site's “Share” or “Export” button.",
+    slowSite: "The site took too long to answer. Try again in a moment.",
+    noInternet: "Couldn't connect. Check your internet connection.",
+    tooMany: "The site asked us to slow down. Wait a minute and try again.",
     summary: "Game summary", keyMoments: "Key moments", opening: "Opening",
     middlegame: "Middlegame", endgame: "Endgame",
     queen: "Queen", knight: "Knight", rook: "Rook", bishop: "Bishop",
@@ -357,7 +410,8 @@ const TEXT = {
     close: "Cerrar", analyseGame: "Analizar partida", newGame: "Nueva partida", first: "Inicio",
     previous: "Anterior (←)", next: "Siguiente (→)", last: "Final", flip: "Girar tablero",
     gamesTab: "Partidas", reportTab: "Informe", playTab: "♟ Jugar", level: "Nivel",
-    level1: "1 · Principiante", level4: "4 · Intermedio", level6: "6 · Avanzado", level8: "8 · Máximo",
+    level1: "Principiante 1", level2: "Principiante 2", level3: "Intermedio 1", level4: "Intermedio 2",
+    level5: "Avanzado 1", level6: "Avanzado 2", level7: "Experto", level8: "Máximo",
     color: "Color", white: "Blancas", black: "Negras", random: "Al azar",
     analyseThis: "Analizar esta partida", resign: "🏳 Abandonar", accuracy: "Precisión",
     brilliant: "Brillante", critical: "Genial", best: "Mejor", excellent: "Excelente", okay: "Buena",
@@ -371,7 +425,7 @@ const TEXT = {
     done: "Análisis completo · profundidad media {depth}",
     startPosition: "Posición inicial · usa ← → para moverte", waiting: "{san} · esperando al motor…",
     moveIs: "{san} es {name}", moveAccuracy: "Precisión {n}%", depthN: "profundidad {n}",
-    bestWas: "La mejor era {san}", you: "Tú", bot: "Stockfish nivel {n}",
+    bestWas: "La mejor era {san}", you: "Tú",
     youWon: "¡Has ganado!", youLost: "Has perdido", by: "por {reason} · {result}",
     welcomeTitle: "Revisa tus partidas de ajedrez gratis",
     welcomeText: "Stockfish revisa cada jugada y te dice cuáles fueron brillantes y cuáles fueron errores.",
@@ -379,6 +433,20 @@ const TEXT = {
     welcome2: "Pulsa Cargar partidas y elige una.",
     welcome3: "O pega cualquier partida en PGN, o juega contra Stockfish en ♟ Jugar.",
     welcomePrivacy: "Todo funciona en tu ordenador: sin cuenta, sin subir nada y sin límite diario.",
+    settings: "Ajustes", language: "Idioma", boardTheme: "Tablero", pieceSet: "Piezas",
+    animations: "Animaciones", piecesCredit: "Piezas de Lichess (licencias libres). Sin internet se usan las incluidas.",
+    board_brown: "Marrón", board_green: "Verde", board_blue: "Azul", board_grey: "Gris",
+    board_purple: "Morado", board_wood: "Madera",
+    noUser: "Escribe primero tu usuario.",
+    badUser: "Los usuarios solo tienen letras, números, _ y -.",
+    noPgn: "Pega primero una partida en formato PGN.",
+    userNotFound: "No hay ningún jugador llamado «{user}» en esa web. Revisa cómo se escribe, o la web.",
+    noGames: "{user} todavía no tiene partidas ahí.",
+    noPgnGames: "No hay partidas en ese texto. Un PGN es así: 1. e4 e5 2. Cf3 …",
+    badPgn: "No se pudo leer ese PGN. Cópialo otra vez con el botón «Compartir» o «Exportar» de la web.",
+    slowSite: "La web tardó demasiado en responder. Prueba otra vez en un momento.",
+    noInternet: "No se pudo conectar. Revisa tu conexión a internet.",
+    tooMany: "La web nos pidió ir más despacio. Espera un minuto y vuelve a probar.",
     summary: "Resumen de la partida", keyMoments: "Momentos clave", opening: "Apertura",
     middlegame: "Medio juego", endgame: "Final",
     queen: "Dama", knight: "Caballo", rook: "Torre", bishop: "Alfil",
@@ -430,6 +498,15 @@ const GRAPH_MARKS = ["brilliant", "critical", "inaccuracy", "mistake", "miss", "
 // Remember the performance profile between visits.
 $("profile").value = storage("profile") || "balanced";
 $("profile").addEventListener("change", () => storage("profile", $("profile").value));
+$("openSettings").onclick = () => $("settings").showModal();
+$("animOn").onchange = () => { animations = $("animOn").checked; storage("animations", animations ? "1" : "0"); };
+$("boardTheme").onchange = () => { boardTheme = $("boardTheme").value; storage("board", boardTheme); applyTheme(); };
+$("pieceSet").onchange = () => {
+  pieceSet = $("pieceSet").value;
+  storage("pieces", pieceSet);
+  applyTheme();
+  if (game) render();
+};
 // Language: the saved choice, else the browser's (Spanish or English).
 lang = storage("lang") || (navigator.language.toLowerCase().startsWith("es") ? "es" : "en");
 $("lang").value = lang;
@@ -438,6 +515,7 @@ $("lang").addEventListener("change", () => {
   lang = $("lang").value;
   storage("lang", lang);
   translatePage();
+  fillThemeMenus();
   // Texts drawn earlier (game list, status line) are redrawn in the new language.
   if (games.length) { renderGames(); setMsg(t("nGames", { n: games.length })); }
   if (idle) showIdle(); else render();
@@ -458,14 +536,74 @@ const icon = (c) => img(`/img/${c}.svg`);
 // Pieces: Lichess's own set (cburnett), loaded by your browser straight from
 // lichess1.org like the sounds. Without internet, the free Chessnut set built
 // into the app is shown instead.
-const PIECE_URL = "https://lichess1.org/assets/piece/cburnett/";
+// ---------- themes ----------
+// Board colours, and piece sets from Lichess with free licences (no "non-commercial" ones).
+const BOARDS = {
+  brown: ["#f0d9b5", "#b58863"], green: ["#eeeed2", "#769656"], blue: ["#dee3e6", "#8ca2ad"],
+  grey: ["#dcdcdc", "#a3a3a3"], purple: ["#e8e0f0", "#9a7fb5"], wood: ["#e6c89c", "#a0703c"],
+};
+const PIECE_SETS = ["cburnett", "merida", "chessnut", "fantasy", "celtic", "spatial", "mpchess", "pixel", "shapes", "mono"];
+let pieceSet = PIECE_SETS.includes(storage("pieces")) ? storage("pieces") : "cburnett";
+let boardTheme = BOARDS[storage("board")] ? storage("board") : "brown";
+let animations = storage("animations") !== "0";
+let PIECE_URL = `https://lichess1.org/assets/piece/${pieceSet}/`;
 let piecesOffline = false;
+
+function applyTheme() {
+  const [light, dark] = BOARDS[boardTheme];
+  document.documentElement.style.setProperty("--light", light);
+  document.documentElement.style.setProperty("--dark", dark);
+  PIECE_URL = `https://lichess1.org/assets/piece/${pieceSet}/`;
+  piecesOffline = false;
+  const preview = $("themePreview");
+  preview.replaceChildren();
+  for (const code of ["wK", "wQ", "wN", "bB", "bR", "bP"]) {
+    const square = el("div");
+    square.append(pieceImg(code, ""));
+    preview.append(square);
+  }
+}
+
+function fillThemeMenus() {
+  $("boardTheme").replaceChildren(...Object.keys(BOARDS).map((name) => {
+    const option = el("option", "", t("board_" + name)); option.value = name; return option;
+  }));
+  $("pieceSet").replaceChildren(...PIECE_SETS.map((name) => {
+    const option = el("option", "", name[0].toUpperCase() + name.slice(1)); option.value = name; return option;
+  }));
+  $("boardTheme").value = boardTheme;
+  $("pieceSet").value = pieceSet;
+}
+$("animOn").checked = animations;
+fillThemeMenus();
+applyTheme();
 function pieceImg(code, cls) {
   const i = img(piecesOffline ? `/img/${code}.svg` : PIECE_URL + code + ".svg", cls);
   i.onerror = () => {
     if (i.src.startsWith(PIECE_URL)) { piecesOffline = true; i.src = `/img/${code}.svg`; }
   };
   return i;
+}
+
+/** Turns a server or network error into a sentence anyone understands. */
+function friendlyError(msg, user) {
+  if (/404|not found/i.test(msg)) return t("userNotFound", { user });
+  if (/timed? ?out|timeout/i.test(msg)) return t("slowSite");
+  if (/failed to fetch|networkerror|dns|connect/i.test(msg)) return t("noInternet");
+  if (/429|too many/i.test(msg)) return t("tooMany");
+  if (/pgn|parse|illegal/i.test(msg)) return t("badPgn");
+  return t("error", { msg });
+}
+
+/** Marks a field red, shakes it, focuses it and explains what's wrong. */
+function badInput(id, text) {
+  const field = $(id);
+  field.classList.remove("bad");
+  field.getBoundingClientRect(); // restart the shake if it was already red
+  field.classList.add("bad");
+  field.focus();
+  field.addEventListener("input", () => field.classList.remove("bad"), { once: true });
+  setMsg(text, true);
 }
 
 function setMsg(text, isError = false) {
@@ -486,6 +624,10 @@ $("load").onsubmit = async (event) => {
   me = source === "pgn" ? "" : $("user").value.trim().toLowerCase();
   const autoLoad = loadingAutomatically;
   loadingAutomatically = false;
+  if (source !== "pgn" && !/^[A-Za-z0-9_-]{1,50}$/.test(me)) {
+    return badInput("user", t(me ? "badUser" : "noUser"));
+  }
+  if (source === "pgn" && !$("pgn").value.trim()) return badInput("pgn", t("noPgn"));
   setMsg(t("loading"));
   try {
     const res = source === "pgn"
@@ -493,13 +635,14 @@ $("load").onsubmit = async (event) => {
       : await fetch(`/api/games?source=${source}&user=${encodeURIComponent(me)}`);
     if (!res.ok) throw new Error(await res.text());
     games = await res.json();
+    if (!games.length) return setMsg(t(source === "pgn" ? "noPgnGames" : "noGames", { user: me }), true);
     setMsg(t("nGames", { n: games.length }));
     renderGames();
     // Show the list if you asked for it, or if nothing else is open yet
     // (the automatic load at start must not pull you out of a game).
     if (!autoLoad || idle) setTab("games");
   } catch (err) {
-    setMsg(t("error", { msg: err.message }), true);
+    setMsg(friendlyError(err.message, me), true);
   }
 };
 
@@ -704,7 +847,7 @@ function renderBoard() {
 
 /** Animates the piece now on `to` as if it slid there from `from`. */
 function slidePiece(from, to) {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!animations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const start = __sq(from), end = __sq(to);
   const piece = end && end.querySelector(".piece");
   if (!start || !piece) return;
@@ -978,10 +1121,9 @@ for (const name of ["Move", "Capture", "Check", "GenericNotify"]) {
   SOUNDS[name].preload = "auto";
 }
 let muted = storage("muted") === "1";
-$("mute").textContent = muted ? "🔇" : "🔊";
-$("mute").onclick = () => {
-  muted = !muted;
-  $("mute").textContent = muted ? "🔇" : "🔊";
+$("soundOn").checked = !muted;
+$("soundOn").onchange = () => {
+  muted = !$("soundOn").checked;
   storage("muted", muted ? "1" : "0");
 };
 
@@ -1047,7 +1189,7 @@ function newPlayGame() {
   const choice = $("playColor").value;
   playColor = choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice;
   playLevel = Number($("playLevel").value);
-  const you = $("user").value.trim() || t("you"), bot = t("bot", { n: playLevel });
+  const you = $("user").value.trim() || t("you"), bot = `Stockfish · ${t("level" + playLevel)}`;
   game = { white: playColor === "w" ? you : bot, black: playColor === "b" ? you : bot, result: "*", plies: [] };
   fens = [START_FEN]; evals = []; idx = 0; gameAcc = [null, null];
   flipped = playColor === "b"; selected = null; playOver = null; playLegal = [];

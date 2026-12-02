@@ -114,6 +114,21 @@ try {
     await __t.sleep(1500);
     return $("user").value === "" && !document.querySelector("#games .game")
       && !!document.querySelector("#games .welcome");`);
+  await check("empty username explains itself instead of calling the server", `
+    $("user").value = ""; $("load").requestSubmit();
+    return $("msg").className === "error" && $("user").classList.contains("bad")
+      && !$("msg").textContent.includes('""');`);
+  await check("settings open, and a new piece set and board colour apply", `
+    $("openSettings").click();
+    const open = $("settings").open;
+    $("pieceSet").value = "merida"; $("pieceSet").dispatchEvent(new Event("change"));
+    $("boardTheme").value = "green"; $("boardTheme").dispatchEvent(new Event("change"));
+    const ok = open && document.querySelector("#board .piece").src.includes("/merida/")
+      && getComputedStyle(document.documentElement).getPropertyValue("--dark").trim() === "#769656";
+    $("pieceSet").value = "cburnett"; $("pieceSet").dispatchEvent(new Event("change"));
+    $("boardTheme").value = "brown"; $("boardTheme").dispatchEvent(new Event("change"));
+    $("settings").close();
+    return ok;`);
   await check("games load for a username (a public account)", `
     $("user").value = "hikaru"; loadingAutomatically = true; $("load").requestSubmit();
     return await __t.until(() => document.querySelectorAll("#games .game").length > 0, 30000);`);
