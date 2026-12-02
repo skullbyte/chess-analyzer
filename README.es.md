@@ -31,7 +31,8 @@ sin cuenta, sin subir nada y sin límite diario.
   imprecisión, error, omisión, error grave, teoría o forzada (mira la tabla de abajo).
 - **Muestra cómo jugó cada uno**: una precisión de 0 a 100, una barra de
   evaluación, una gráfica de toda la partida y la mejor jugada como flecha
-  cuando jugaste otra cosa.
+  cuando jugaste otra cosa. Al final, un resumen con tu precisión en la
+  apertura, el medio juego y el final, y los momentos clave de la partida.
 - **Te dice el nombre de la apertura**, sacado de la base de datos de Lichess
   con más de 3.000 aperturas.
 - **Te deja jugar contra Stockfish** con la dificultad que elijas, y después
@@ -98,19 +99,24 @@ posición igualada.
 
 ## Cómo empezar
 
-### Opción 1: descargar y abrir (sin instalar nada)
+### Opción 1: descargar la app (sin instalar nada más)
 
-1. Ve a la página de [Releases](../../releases) y descarga el archivo para tu
-   sistema. Stockfish ya viene dentro, no hay que instalar nada más.
-   - **Windows**: `chess-analyzer-windows-x86_64.zip`. Descomprímelo y haz doble
-     clic en `chess-analyzer.exe`.
-   - **macOS** (Apple Silicon): `chess-analyzer-macos-arm64.zip`. Descomprímelo,
-     haz clic derecho en `chess-analyzer` y elige *Abrir* la primera vez (la app
-     no está firmada por Apple, así que macOS pregunta una vez).
-   - **Linux**: `chess-analyzer-linux-x86_64.AppImage`. Hazlo ejecutable
-     (`chmod +x chess-analyzer-*.AppImage`) y ábrelo.
-2. Tu navegador abre la app en <http://127.0.0.1:8080>. Deja el programa
-   abierto mientras la usas y ciérralo cuando termines.
+Ve a la página de [Releases](../../releases) y descarga el archivo para tu
+sistema. Stockfish ya viene dentro.
+
+- **Windows**: `chess-analyzer_x.y.z_x64-setup.exe`. Ábrelo para instalar y luego
+  abre *chess-analyzer* desde el menú Inicio. Windows puede avisar de que la app
+  es de un editor desconocido (no está firmada): elige *Más información* y
+  *Ejecutar de todas formas*.
+- **macOS** (Apple Silicon): `chess-analyzer_x.y.z_aarch64.dmg`. Arrastra la app a
+  *Aplicaciones*. La primera vez, haz clic derecho y elige *Abrir* (la app no
+  está firmada por Apple, así que macOS pregunta una vez).
+- **Linux**: `chess-analyzer_x.y.z_amd64.AppImage` funciona en cualquier
+  distribución: hazlo ejecutable (`chmod +x chess-analyzer_*.AppImage`) y
+  ábrelo. En Debian o Ubuntu puedes instalar el `.deb` en su lugar.
+
+La app se abre en su propia ventana. Mientras está abierta también puedes
+usarla desde tu navegador en <http://127.0.0.1:8080>.
 
 ### Opción 2: compilarlo tú
 

@@ -111,10 +111,12 @@ try {
   // 1. Start-up
   await check("board is drawn on load (64 squares)", `return document.querySelectorAll("#board .sq").length === 64;`);
   await check("first visit: no username, nothing loads by itself", `
-    await __t.sleep(1500); return $("user").value === "" && $("games").children.length === 0;`);
+    await __t.sleep(1500);
+    return $("user").value === "" && !document.querySelector("#games .game")
+      && !!document.querySelector("#games .welcome");`);
   await check("games load for a username (a public account)", `
     $("user").value = "hikaru"; loadingAutomatically = true; $("load").requestSubmit();
-    return await __t.until(() => $("games").children.length > 0, 30000);`);
+    return await __t.until(() => document.querySelectorAll("#games .game").length > 0, 30000);`);
   await check("games tab is shown after auto-load", `return document.querySelector('.tabs .on').dataset.show === "games";`);
   await check("language switch translates the page (English <-> Spanish)", `
     const pick = (value) => { $("lang").value = value; $("lang").dispatchEvent(new Event("change")); };
@@ -123,6 +125,7 @@ try {
       && $("user").placeholder === "Username" && t("miss") === "Miss";
     pick("es");
     const es = document.querySelector('[data-show="games"]').textContent === "Partidas"
+      && document.querySelector("#games .game .meta").textContent.includes("jugadas")
       && $("user").placeholder === "Usuario" && document.documentElement.lang === "es";
     // The rest of the checks read the Spanish texts.
     return { ok: en && es, en, es };`);

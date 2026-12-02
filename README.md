@@ -29,7 +29,8 @@ no account, no uploads, no daily limit.
   mistake, miss, blunder, book move or forced (see the table below).
 - **Shows how well each player did**: an accuracy score from 0 to 100, an
   evaluation bar, a graph of the whole game and the best move as an arrow
-  whenever you played something else.
+  whenever you played something else. At the end, a summary with your accuracy
+  in the opening, middlegame and endgame, and the key moments of the game.
 - **Names the opening** you played, from the Lichess database of more than
   3,000 openings.
 - **Lets you play against Stockfish** at the difficulty you choose, and then
@@ -95,19 +96,23 @@ position.
 
 ## Getting started
 
-### Option 1: download and run (no installation)
+### Option 1: download the app (no installation of anything else)
 
-1. Go to the [Releases](../../releases) page and download the file for your
-   system. Stockfish is already inside, nothing else to install.
-   - **Windows**: `chess-analyzer-windows-x86_64.zip`. Unzip it and double-click
-     `chess-analyzer.exe`.
-   - **macOS** (Apple Silicon): `chess-analyzer-macos-arm64.zip`. Unzip it,
-     then right-click `chess-analyzer` and choose *Open* the first time (the app
-     isn't signed by Apple, so macOS asks once).
-   - **Linux**: `chess-analyzer-linux-x86_64.AppImage`. Make it runnable
-     (`chmod +x chess-analyzer-*.AppImage`) and open it.
-2. Your browser opens the app at <http://127.0.0.1:8080>. Keep the program
-   running while you use it; close it when you're done.
+Go to the [Releases](../../releases) page and download the file for your
+system. Stockfish is already inside.
+
+- **Windows**: `chess-analyzer_x.y.z_x64-setup.exe`. Run it to install, then open
+  *chess-analyzer* from the Start menu. Windows may warn that the app is from an
+  unknown publisher (it isn't signed): choose *More info* and *Run anyway*.
+- **macOS** (Apple Silicon): `chess-analyzer_x.y.z_aarch64.dmg`. Drag the app to
+  *Applications*. The first time, right-click it and choose *Open* (the app
+  isn't signed by Apple, so macOS asks once).
+- **Linux**: `chess-analyzer_x.y.z_amd64.AppImage` works on any distribution:
+  make it runnable (`chmod +x chess-analyzer_*.AppImage`) and open it. On
+  Debian or Ubuntu you can install the `.deb` instead.
+
+The app opens in its own window. You can also use it from your browser at
+<http://127.0.0.1:8080> while it is open.
 
 ### Option 2: build it yourself
 

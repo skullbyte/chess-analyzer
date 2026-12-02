@@ -41,6 +41,11 @@
 
   [hidden] { display: none !important; }
   #games { display: grid; gap: 8px; padding: 12px; overflow: auto; flex: 1; align-content: start; }
+  .welcome { padding: 6px 4px; line-height: 1.5; }
+  .welcome h2 { margin: 0 0 6px; font-size: 18px; }
+  .welcome p { margin: 0 0 10px; }
+  .welcome ol { margin: 0 0 10px; padding-left: 20px; }
+  .welcome .muted { color: var(--muted); font-size: 13px; }
   .game { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px;
           padding: 10px 12px; cursor: pointer; display: grid; gap: 4px; }
   .game:hover { border-color: var(--accent); }
@@ -327,6 +332,12 @@ const TEXT = {
     moveIs: "{san} is {name}", moveAccuracy: "Accuracy {n}%", depthN: "depth {n}",
     bestWas: "Best was {san}", you: "You", bot: "Stockfish level {n}",
     youWon: "You won!", youLost: "You lost", by: "by {reason} · {result}",
+    welcomeTitle: "Review your chess games for free",
+    welcomeText: "Stockfish checks every move and tells you which were brilliant and which were mistakes.",
+    welcome1: "Choose chess.com or Lichess at the top and type your username.",
+    welcome2: "Press Load games and pick one.",
+    welcome3: "Or paste any game as PGN, or play against Stockfish in ♟ Play.",
+    welcomePrivacy: "Everything runs on your computer: no account, no uploads, no daily limit.",
     summary: "Game summary", keyMoments: "Key moments", opening: "Opening",
     middlegame: "Middlegame", endgame: "Endgame",
     queen: "Queen", knight: "Knight", rook: "Rook", bishop: "Bishop",
@@ -362,6 +373,12 @@ const TEXT = {
     moveIs: "{san} es {name}", moveAccuracy: "Precisión {n}%", depthN: "profundidad {n}",
     bestWas: "La mejor era {san}", you: "Tú", bot: "Stockfish nivel {n}",
     youWon: "¡Has ganado!", youLost: "Has perdido", by: "por {reason} · {result}",
+    welcomeTitle: "Revisa tus partidas de ajedrez gratis",
+    welcomeText: "Stockfish revisa cada jugada y te dice cuáles fueron brillantes y cuáles fueron errores.",
+    welcome1: "Elige chess.com o Lichess arriba y escribe tu usuario.",
+    welcome2: "Pulsa Cargar partidas y elige una.",
+    welcome3: "O pega cualquier partida en PGN, o juega contra Stockfish en ♟ Jugar.",
+    welcomePrivacy: "Todo funciona en tu ordenador: sin cuenta, sin subir nada y sin límite diario.",
     summary: "Resumen de la partida", keyMoments: "Momentos clave", opening: "Apertura",
     middlegame: "Medio juego", endgame: "Final",
     queen: "Dama", knight: "Caballo", rook: "Torre", bishop: "Alfil",
@@ -421,6 +438,8 @@ $("lang").addEventListener("change", () => {
   lang = $("lang").value;
   storage("lang", lang);
   translatePage();
+  // Texts drawn earlier (game list, status line) are redrawn in the new language.
+  if (games.length) { renderGames(); setMsg(t("nGames", { n: games.length })); }
   if (idle) showIdle(); else render();
 });
 
@@ -490,6 +509,16 @@ function outcome(g) {
   if (!color || g.result === "*") return "";
   if (g.result === "1/2-1/2") return "draw";
   return (g.result === "1-0") === (color === "w") ? "win" : "loss";
+}
+
+/** First visit: what the app does and how to start, instead of an empty list. */
+function renderWelcome() {
+  const box = el("div", "welcome");
+  box.append(el("h2", "", t("welcomeTitle")), el("p", "", t("welcomeText")));
+  const steps = el("ol");
+  for (const key of ["welcome1", "welcome2", "welcome3"]) steps.append(el("li", "", t(key)));
+  box.append(steps, el("p", "muted", t("welcomePrivacy")));
+  $("games").replaceChildren(box);
 }
 
 function renderGames() {
@@ -672,6 +701,23 @@ function renderBoard() {
   drawArrows();
   renderPromotion();
 }
+
+/** Animates the piece now on `to` as if it slid there from `from`. */
+function slidePiece(from, to) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const start = __sq(from), end = __sq(to);
+  const piece = end && end.querySelector(".piece");
+  if (!start || !piece) return;
+  const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
+  piece.style.transition = "none";
+  piece.style.transform = `translate(${a.left - b.left}px, ${a.top - b.top}px)`;
+  piece.style.zIndex = "3";
+  piece.getBoundingClientRect(); // apply the start position before animating
+  piece.style.transition = "transform 160ms ease-out";
+  piece.style.transform = "";
+  piece.addEventListener("transitionend", () => { piece.style.zIndex = ""; }, { once: true });
+}
+const __sq = (name) => document.querySelector(`#board [data-square="${name}"]`);
 
 /** Hint: if the played move wasn't the best, show what was. */
 function drawArrows() {
@@ -911,10 +957,14 @@ function go(to) {
     const ply = game.plies[Math.max(next, idx) - 1];
     playMoveSound(ply.san, next === fens.length - 1);
   }
+  // One step: slide the piece that moved (forward) or moves back (backward).
+  const step = next - idx;
+  const slid = Math.abs(step) === 1 ? game.plies[Math.max(next, idx) - 1].uci : null;
   idx = next;
   selected = null;
   promotion = null;
   render();
+  if (slid) slidePiece(step > 0 ? slid.slice(0, 2) : slid.slice(2, 4), step > 0 ? slid.slice(2, 4) : slid.slice(0, 2));
   updatePlayStatus();
 }
 
@@ -1225,6 +1275,7 @@ function showIdle() {
   game = { white: t("white"), black: t("black"), result: "*", plies: [] };
   fens = [START_FEN]; evals = []; idx = 0;
   $("status").textContent = t("idle");
+  if (!games.length) renderWelcome();
   setTab("games");
   render();
 }
