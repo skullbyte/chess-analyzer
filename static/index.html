@@ -27,6 +27,7 @@
   /* An app, not a document: no accidental text selection, except in text boxes. */
   body { user-select: none; -webkit-user-select: none; }
   input, textarea { user-select: text; -webkit-user-select: text; }
+  img { -webkit-user-drag: none; user-drag: none; } /* pieces and icons can't be dragged out */
   .top { background: var(--panel); border-bottom: 1px solid var(--line); }
   .top-inner { max-width: 1280px; margin: 0 auto; padding: 10px 16px;
                display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

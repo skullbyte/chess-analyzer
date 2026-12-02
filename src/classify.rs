@@ -253,18 +253,6 @@ fn by_loss(loss: f64) -> Classification {
     }
 }
 
-/// The worse of two classes (Blunder is the worst).
-fn worse(a: Classification, b: Classification) -> Classification {
-    use Classification::*;
-    let severity = |c| {
-        [Best, Excellent, Okay, Inaccuracy, Mistake, Blunder]
-            .iter()
-            .position(|&x| x == c)
-            .unwrap_or(0)
-    };
-    if severity(a) >= severity(b) { a } else { b }
-}
-
 /// Mate distance for `color`: positive = `color` mates, negative = gets mated.
 fn mate_for(score: Score, color: Color) -> Option<i32> {
     match score {
@@ -296,8 +284,8 @@ fn judge(before: Score, after: Score, mover: Color, engine_move: bool) -> Classi
             w if w >= MATE_STILL_WON => Excellent,
             _ => by_chances,
         },
-        // Walked into a forced mate that wasn't there.
-        (_, Some(a)) if a < 0 => worse(by_chances, Mistake),
+        // Let the opponent mate on the next move: always a blunder.
+        (_, Some(-1)) => Blunder,
         _ => by_chances,
     }
 }
@@ -770,14 +758,6 @@ mod tests {
     }
 
     #[test]
-    fn worse_picks_the_more_severe_class() {
-        assert_eq!(worse(Best, Mistake), Mistake);
-        assert_eq!(worse(Blunder, Mistake), Blunder);
-        assert_eq!(worse(Okay, Excellent), Okay);
-        assert_eq!(worse(Inaccuracy, Inaccuracy), Inaccuracy);
-    }
-
-    #[test]
     fn mate_for_turns_to_the_colors_view() {
         assert_eq!(mate_for(Score::Mate(3), W), Some(3));
         assert_eq!(mate_for(Score::Mate(3), B), Some(-3));
@@ -888,11 +868,21 @@ mod tests {
     }
 
     #[test]
-    fn walking_into_a_forced_mate_is_at_least_a_mistake() {
-        assert_eq!(judge(Score::Cp(0), Score::Mate(-2), W, false), Blunder);
-        assert_eq!(judge(Score::Cp(-800), Score::Mate(-5), W, false), Mistake);
-        assert_eq!(judge(Score::Cp(800), Score::Mate(5), B, false), Mistake);
+    fn allowing_checkmate_next_move_is_always_a_blunder() {
+        assert_eq!(judge(Score::Cp(-1400), Score::Mate(-1), W, false), Blunder);
+        assert_eq!(judge(Score::Cp(1400), Score::Mate(1), B, false), Blunder);
         assert_eq!(judge(Score::Mate(2), Score::Mate(-1), W, false), Blunder);
+    }
+
+    #[test]
+    fn walking_into_a_longer_mate_is_judged_by_the_lost_chances() {
+        // From equal, getting mated throws the game away.
+        assert_eq!(judge(Score::Cp(0), Score::Mate(-2), W, false), Blunder);
+        // Already lost (chess.com calls these Best/Excellent/Good): little left to lose.
+        assert_eq!(
+            judge(Score::Cp(-1500), Score::Mate(-8), W, false),
+            Okay
+        );
     }
 
     #[test]
