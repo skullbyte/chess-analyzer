@@ -50,7 +50,7 @@ sin cuenta, sin subir nada y sin límite diario.
 | <img src="static/img/classifications/inaccuracy.svg" width="20" alt=""> Imprecisión | Pierde una parte notable de tus opciones. |
 | <img src="static/img/classifications/mistake.svg" width="20" alt=""> Error | Pierde una gran parte de tus opciones. |
 | <img src="static/img/classifications/miss.svg" width="20" alt=""> Omisión | Dejas escapar una victoria: tu rival acaba de cometer un error grande y no lo castigas, o tenías un mate forzado y lo dejas pasar. |
-| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Error grave | Tira la partida, o te mete en un mate forzado. |
+| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Error grave | Tira la partida, o deja que el rival te dé mate en la jugada siguiente. (Meterse en un mate forzado más largo se juzga como cualquier otra jugada, por cuánto bajan tus opciones.) |
 | <img src="static/img/classifications/theory.svg" width="20" alt=""> Teoría | Una jugada de apertura conocida. |
 | <img src="static/img/classifications/forced.svg" width="20" alt=""> Forzada | La única jugada legal. |
 
