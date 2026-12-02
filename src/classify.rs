@@ -879,10 +879,7 @@ mod tests {
         // From equal, getting mated throws the game away.
         assert_eq!(judge(Score::Cp(0), Score::Mate(-2), W, false), Blunder);
         // Already lost (chess.com calls these Best/Excellent/Good): little left to lose.
-        assert_eq!(
-            judge(Score::Cp(-1500), Score::Mate(-8), W, false),
-            Okay
-        );
+        assert_eq!(judge(Score::Cp(-1500), Score::Mate(-8), W, false), Okay);
     }
 
     #[test]
