@@ -123,6 +123,11 @@ try {
     const x = () => $("langToggle").getBoundingClientRect().left;
     const before = x(); $("langToggle").click(); const after = x(); $("langToggle").click();
     return Math.abs(before - after) < 1;`);
+  await check("? button shows the guide again, even with games loaded", `
+    $("openHelp").click();
+    const ok = $("help").open && !!$("helpBody").querySelector(".welcome li");
+    $("help").dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    return ok && !$("help").open;`);
   await check("clicking outside Settings closes it", `
     $("openSettings").click();
     $("settings").dispatchEvent(new MouseEvent("click", { bubbles: true }));

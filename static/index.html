@@ -48,10 +48,10 @@
   .field.bad { border-color: var(--blunder); animation: shake .3s; }
   @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
   @media (prefers-reduced-motion: reduce) { .field.bad { animation: none; } }
-  dialog#settings { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  dialog.panel { background: var(--panel); color: var(--text); border: 1px solid var(--line);
                     border-radius: 10px; padding: 0; width: min(420px, calc(100vw - 24px));
                     max-height: calc(100vh - 24px); overflow: auto; }
-  dialog#settings::backdrop { background: rgba(0,0,0,.6); }
+  dialog.panel::backdrop { background: rgba(0,0,0,.6); }
   .settings { display: grid; gap: 12px; padding: 16px; }
   .settings-head { display: flex; align-items: center; justify-content: space-between; }
   .settings h2 { margin: 0; font-size: 18px; }
@@ -74,7 +74,8 @@
   .preview div:nth-child(odd) { background: var(--light); } .preview div:nth-child(even) { background: var(--dark); }
   .preview img { width: 100%; height: 100%; display: block; }
   #openSettings { font-size: 18px; padding: 6px 12px; }
-  #langToggle { padding: 8px 10px; min-width: 44px; }
+  #langToggle, #openHelp { padding: 8px 10px; min-width: 44px; }
+  #help .settings-head { margin-bottom: -28px; }
   /* Same width in every language, so the buttons after it don't jump when switching. */
   @media (min-width: 601px) { .top-inner .btn[data-i18n="loadGames"] { min-width: 150px; } }
   .welcome { padding: 6px 4px; line-height: 1.5; }
@@ -218,8 +219,8 @@
   /* Phones: everything in one column, board as wide as the screen, big touch targets. */
   @media (max-width: 600px) {
     .top-inner { padding: 8px; gap: 6px; }
-    .logo { flex: 1 1 calc(100% - 130px); font-size: 16px; }
-    #langToggle { order: -1; min-height: 40px; }
+    .logo { flex: 1 1 calc(100% - 180px); font-size: 16px; }
+    #langToggle, #openHelp { order: -1; min-height: 40px; }
     #openSettings { order: -1; margin-left: auto; min-height: 40px; }
     .logo { order: -2; }
     #source { flex: 0 0 auto; min-height: 40px; }
@@ -238,7 +239,13 @@
 </style>
 </head>
 <body>
-<dialog id="settings">
+<dialog id="help" class="panel">
+  <form method="dialog" class="settings">
+    <div class="settings-head"><span></span><button class="close" aria-label="Close">✕</button></div>
+    <div id="helpBody"></div>
+  </form>
+</dialog>
+<dialog id="settings" class="panel">
   <form method="dialog" class="settings">
     <div class="settings-head"><h2 data-i18n="settings">Settings</h2><button class="close" aria-label="Close">✕</button></div>
     <label><span data-i18n="language">Language</span>
@@ -275,6 +282,7 @@
     </select>
     <input id="user" class="field" data-i18n-placeholder="user" placeholder="Usuario" autocomplete="off" spellcheck="false">
     <button class="btn" data-i18n="loadGames">Cargar partidas</button>
+    <button type="button" class="btn ghost" id="openHelp" data-i18n-title="help" title="Help">?</button>
     <button type="button" class="btn ghost" id="langToggle" title="English / Español">EN</button>
     <button type="button" class="btn ghost" id="openSettings" data-i18n-title="settings" title="Settings">⚙</button>
     <span id="msg"></span>
@@ -395,6 +403,8 @@ const TEXT = {
     welcome1: "Choose chess.com or Lichess at the top and type your username.",
     welcome2: "Press Load games and pick one.",
     welcome3: "Or paste any game as PGN, or play against Stockfish in ♟ Play.",
+    welcome4: "Go through the moves with ← → or the buttons under the board. ⚙ changes the board, pieces and more.",
+    help: "How it works",
     welcomePrivacy: "Everything runs on your computer: no account, no uploads, no daily limit.",
     settings: "Settings", language: "Language", boardTheme: "Board", pieceSet: "Pieces",
     animations: "Animations", piecesCredit: "Pieces from Lichess (free licences). Without internet, the built-in set is used.",
@@ -451,6 +461,8 @@ const TEXT = {
     welcome1: "Elige chess.com o Lichess arriba y escribe tu usuario.",
     welcome2: "Pulsa Cargar partidas y elige una.",
     welcome3: "O pega cualquier partida en PGN, o juega contra Stockfish en ♟ Jugar.",
+    welcome4: "Recorre las jugadas con ← → o los botones bajo el tablero. ⚙ cambia el tablero, las piezas y más.",
+    help: "Cómo funciona",
     welcomePrivacy: "Todo funciona en tu ordenador: sin cuenta, sin subir nada y sin límite diario.",
     settings: "Ajustes", language: "Idioma", boardTheme: "Tablero", pieceSet: "Piezas",
     animations: "Animaciones", piecesCredit: "Piezas de Lichess (licencias libres). Sin internet se usan las incluidas.",
@@ -519,8 +531,11 @@ const GRAPH_MARKS = ["brilliant", "critical", "inaccuracy", "mistake", "miss", "
 $("profile").value = storage("profile") || "balanced";
 $("profile").addEventListener("change", () => storage("profile", $("profile").value));
 $("openSettings").onclick = () => $("settings").showModal();
-// A click outside the panel lands on the dialog itself (its backdrop): close it.
-$("settings").addEventListener("click", (event) => { if (event.target === $("settings")) $("settings").close(); });
+// A click outside a panel lands on the dialog itself (its backdrop): close it.
+for (const dialog of document.querySelectorAll("dialog.panel")) {
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+}
+$("openHelp").onclick = showHelp;
 // Top-bar shortcut: flips the language select in Settings.
 $("langToggle").onclick = () => {
   $("lang").value = lang === "es" ? "en" : "es";
@@ -685,13 +700,23 @@ function outcome(g) {
 }
 
 /** First visit: what the app does and how to start, instead of an empty list. */
-function renderWelcome() {
+function welcomeBox() {
   const box = el("div", "welcome");
   box.append(el("h2", "", t("welcomeTitle")), el("p", "", t("welcomeText")));
   const steps = el("ol");
-  for (const key of ["welcome1", "welcome2", "welcome3"]) steps.append(el("li", "", t(key)));
+  for (const key of ["welcome1", "welcome2", "welcome3", "welcome4"]) steps.append(el("li", "", t(key)));
   box.append(steps, el("p", "muted", t("welcomePrivacy")));
-  $("games").replaceChildren(box);
+  return box;
+}
+
+function renderWelcome() {
+  $("games").replaceChildren(welcomeBox());
+}
+
+/** The ? button: the same guide, any time, in a panel. */
+function showHelp() {
+  $("helpBody").replaceChildren(welcomeBox());
+  $("help").showModal();
 }
 
 function renderGames() {
