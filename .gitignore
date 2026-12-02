@@ -1,0 +1,11 @@
+/target
+.claude/codemap.md
+.claude/format.log
+.claude/graph.json
+.claude/delta.bin
+
+# Local files for the AI assistant and personal notes: never published.
+.claude/
+.mcp.json
+CLAUDE.md
+docs/PROGRESS.md

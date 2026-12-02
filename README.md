@@ -1,0 +1,173 @@
+# chess-analyzer
+
+**English** | [Español](README.es.md)
+
+**A free, private game review for chess.**
+Type your chess.com or Lichess username (or paste any game), and it tells you
+which moves were brilliant, which were mistakes, and how accurately each side
+played.
+
+Everything runs on your own computer with the full Stockfish engine:
+no account, no uploads, no daily limit.
+
+> The interface is in English and Spanish (switch it at the top of the page).
+
+---
+
+## What it does
+
+- **Imports your games** from chess.com or Lichess by username, or from any PGN
+  you paste (PGN is the standard text format for chess games).
+- **Analyses every move** with Stockfish, the strongest chess engine in the
+  world, running several copies at once (one per processor thread). On a
+  modern computer a whole game takes seconds, not minutes. Pick *Fast*
+  (depth 20), *Precise* (depth 22, the default, about what chess.com uses) or
+  *Maximum* (depth 26). The same game always gets the same review.
+- **Labels each move**: brilliant, great, best, excellent, good, inaccuracy,
+  mistake, miss, blunder, book move or forced (see the table below).
+- **Shows how well each player did**: an accuracy score from 0 to 100, an
+  evaluation bar, a graph of the whole game and the best move as an arrow
+  whenever you played something else.
+- **Names the opening** you played, from the Lichess database of more than
+  3,000 openings.
+- **Lets you play against Stockfish** at the difficulty you choose, and then
+  review that game too.
+
+## What the labels mean
+
+| Label | Meaning |
+|---|---|
+| Brilliant (`!!`) | As good as the best move, and it gives away material on purpose: at least a piece for a pawn, or any sacrifice that forces checkmate. |
+| Great (`!`) | The only good move. Every other move was much worse. |
+| Best | The engine's own choice, or just as good. |
+| Excellent | Almost as good as the best move. |
+| Good | A reasonable move that gives away a little. |
+| Inaccuracy (`?!`) | Gives away a noticeable part of your chances. |
+| Mistake (`?`) | Gives away a big part of your chances. |
+| Miss | Lets a win slip: your opponent just made a big mistake and you didn't punish it, or you had a forced mate and let it go. |
+| Blunder (`??`) | Throws the game away, or walks into a forced mate. |
+| Book | A well-known opening move. |
+| Forced | The only legal move. |
+
+## How a move is judged
+
+Every position gets a **winning chance** between 0 and 100 %, worked out from
+Stockfish's evaluation (this is the same curve Lichess uses).
+A move is judged by how much of that chance it throws away:
+
+| Chance lost | Label |
+|---|---|
+| none (or the engine's own move) | Best |
+| less than 2 points | Excellent |
+| 2 to 5 | Good |
+| 5 to 10 | Inaccuracy |
+| 10 to 20 | Mistake |
+| 20 or more | Blunder |
+
+These are the same limits chess.com publishes for its Game Review.
+
+*Example:* you have a 60 % chance to win, you play a move, and now you only
+have 45 %. You lost 15 points, so the move is a **mistake**.
+
+Being up a lot changes less than you think: going from +10 to +8 still leaves
+you completely winning, so it isn't punished like the same drop in an equal
+position.
+
+## Getting started
+
+### Option 1: download and run (no installation)
+
+1. Go to the [Releases](../../releases) page and download the file for your
+   system. Stockfish is already inside, nothing else to install.
+   - **Windows**: `chess-analyzer-windows-x86_64.zip`. Unzip it and double-click
+     `chess-analyzer.exe`.
+   - **macOS** (Apple Silicon): `chess-analyzer-macos-arm64.zip`. Unzip it,
+     then right-click `chess-analyzer` and choose *Open* the first time (the app
+     isn't signed by Apple, so macOS asks once).
+   - **Linux**: `chess-analyzer-linux-x86_64.AppImage`. Make it runnable
+     (`chmod +x chess-analyzer-*.AppImage`) and open it.
+2. Your browser opens the app at <http://127.0.0.1:8080>. Keep the program
+   running while you use it; close it when you're done.
+
+### Option 2: build it yourself
+
+You need [Rust](https://rustup.rs) and
+[Stockfish](https://stockfishchess.org/download/) (the `stockfish` program
+must be in your `PATH`, which means your terminal can run it by typing
+`stockfish`).
+
+```sh
+git clone https://github.com/skullbyte/chess-analyzer
+cd chess-analyzer
+cargo build --release
+./target/release/chess-analyzer serve
+```
+
+Then open <http://127.0.0.1:8080>.
+
+### Terminal mode
+
+You can also review games without the browser:
+
+```sh
+chess-analyzer chesscom <username>         # your last 5 chess.com games
+chess-analyzer lichess <username>          # your last 5 Lichess games
+chess-analyzer pgn my-game.pgn             # a game from a file
+chess-analyzer chesscom <username> 24      # deeper: search to depth 24
+```
+
+## Settings
+
+Pick how much of your computer the analysis may use, in the menu next to the
+depth option:
+
+| Option | Uses | Good for |
+|---|---|---|
+| Light | 2 processor threads, about 0.6 GB of memory | older laptops, or playing something else at the same time |
+| Balanced (default) | three quarters of the threads, up to 4 GB | most computers: fast, and the computer stays smooth |
+| Full power | every thread, about 0.3 GB each | the fastest review when you aren't doing anything else |
+
+The analysis always runs at low priority, so whatever you are doing gets the
+processor first.
+
+The *Balanced* option can be changed with environment variables, set before
+starting the app:
+
+| Variable | What it does | Default |
+|---|---|---|
+| `ANALYSIS_THREADS` | How many processor threads Stockfish may use | three quarters of them |
+| `ANALYSIS_MEMORY_MB` | Memory all the Stockfish engines may use together, in MB (each one takes about 300) | 4096 |
+| `ANALYSIS_NICE` | Priority: 0 = normal, up to 19 = lowest | 10 |
+
+For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
+
+## Privacy
+
+- The app only listens on your own computer (`127.0.0.1`), so nobody else on
+  your network can open it.
+- It only connects to the internet to download your games from the public
+  chess.com and Lichess APIs, and your browser loads the pieces and sounds
+  from Lichess. Nothing is uploaded anywhere.
+
+## Credits
+
+- [Stockfish](https://stockfishchess.org), the chess engine
+  (GPL-3.0, runs as a separate program).
+- [Lichess](https://lichess.org), for being amazing and open:
+  the opening names ([lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0),
+  the winning-chance curve and accuracy method.
+- The chess pieces: Lichess's own set by Colin M.L. Burnett (GPL-2.0+), loaded
+  by your browser from Lichess, not shipped with the app. When you are offline
+  the app shows [Chessnut](https://github.com/LexLuengas/chessnut-pieces) by
+  Alexis Luengas instead (Apache-2.0, licence in `static/img/pieces/`).
+- Built with [Rust](https://www.rust-lang.org),
+  [axum](https://github.com/tokio-rs/axum) and
+  [shakmaty](https://github.com/niklasf/shakmaty).
+
+chess-analyzer is an independent project and is not affiliated with
+chess.com or Lichess.
+
+## License
+
+[MIT](LICENSE): you can use, change, share and even sell this code, as long
+as you keep the copyright notice. It comes with no warranty.

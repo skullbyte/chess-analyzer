@@ -1,0 +1,115 @@
+# Builds the downloads (Windows, macOS, Linux AppImage) with Stockfish inside,
+# and attaches them to a GitHub release. Runs when a tag like v1.0.0 is pushed,
+# or by hand from the Actions tab (then it only builds, it doesn't publish).
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  STOCKFISH_TAG: sf_19
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+            stockfish: stockfish-linux-x86-64-universal.tar.gz
+          - os: windows-latest
+            name: windows-x86_64
+            stockfish: stockfish-windows-x86-64-universal.zip
+          - os: macos-latest
+            name: macos-arm64
+            stockfish: stockfish-macos-universal.tar.gz
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Get Stockfish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sf-download sf
+          gh release download "$STOCKFISH_TAG" -R official-stockfish/Stockfish \
+            -p "${{ matrix.stockfish }}" -D sf-download
+          cd sf-download
+          case "${{ matrix.stockfish }}" in
+            *.zip) unzip -q ./*.zip ;;
+            *) tar xzf ./*.tar.gz ;;
+          esac
+          cd ..
+          # The program is the biggest file whose name starts with "stockfish".
+          exe=$(find sf-download -type f -iname 'stockfish*' ! -iname '*.zip' ! -iname '*.tar.gz' \
+                -exec ls -S {} + | head -1)
+          licence=$(find sf-download -type f \( -iname 'copying*' -o -iname 'license*' \) | head -1)
+          if [ "$RUNNER_OS" = Windows ]; then name=stockfish.exe; else name=stockfish; fi
+          cp "$exe" "sf/$name"
+          chmod +x "sf/$name"
+          cp "$licence" sf/STOCKFISH-COPYING.txt
+          printf 'Stockfish %s (GPL-3.0), unchanged.\nSource code: https://github.com/official-stockfish/Stockfish/tree/%s\n' \
+            "$STOCKFISH_TAG" "$STOCKFISH_TAG" > sf/STOCKFISH-SOURCE.txt
+          echo "$PWD/sf" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package (Windows, macOS)
+        if: runner.os != 'Linux'
+        run: |
+          dir="chess-analyzer-${{ matrix.name }}"
+          mkdir "$dir"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp target/release/chess-analyzer.exe sf/stockfish.exe "$dir/"
+          else
+            cp target/release/chess-analyzer sf/stockfish "$dir/"
+          fi
+          cp sf/STOCKFISH-COPYING.txt sf/STOCKFISH-SOURCE.txt LICENSE README.md "$dir/"
+          if [ "$RUNNER_OS" = Windows ]; then
+            7z a -tzip "$dir.zip" "$dir" > /dev/null
+          else
+            zip -qr "$dir.zip" "$dir"
+          fi
+          echo "ASSET=$dir.zip" >> "$GITHUB_ENV"
+
+      - name: Package (Linux AppImage)
+        if: runner.os == 'Linux'
+        run: |
+          app=AppDir
+          mkdir -p "$app/usr/bin" "$app/usr/share/doc/chess-analyzer"
+          cp target/release/chess-analyzer sf/stockfish "$app/usr/bin/"
+          cp sf/STOCKFISH-COPYING.txt sf/STOCKFISH-SOURCE.txt LICENSE README.md "$app/usr/share/doc/chess-analyzer/"
+          cp static/img/classifications/brilliant.svg "$app/chess-analyzer.svg"
+          printf '[Desktop Entry]\nType=Application\nName=chess-analyzer\nComment=Free, private chess game review\nExec=chess-analyzer\nIcon=chess-analyzer\nCategories=Game;BoardGame;\nTerminal=false\n' \
+            > "$app/chess-analyzer.desktop"
+          printf '#!/bin/sh\nexec "$APPDIR/usr/bin/chess-analyzer" "$@"\n' > "$app/AppRun"
+          chmod +x "$app/AppRun"
+          curl -sSLo appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool "$app" "chess-analyzer-${{ matrix.name }}.AppImage"
+          echo "ASSET=chess-analyzer-${{ matrix.name }}.AppImage" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.ASSET }}
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.ASSET }}

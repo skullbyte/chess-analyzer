@@ -1,0 +1,12 @@
+[Unit]
+Description=chess-analyzer web app (http://127.0.0.1:8080)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/chess-analyzer serve
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

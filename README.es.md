@@ -1,0 +1,175 @@
+# chess-analyzer
+
+[English](README.md) | **Español**
+
+**Revisión de partidas de ajedrez gratis y privada.**
+Escribe tu usuario de chess.com o de Lichess (o pega cualquier partida) y te
+dice qué jugadas fueron brillantes, cuáles fueron errores y con qué precisión
+jugó cada bando.
+
+Todo funciona en tu propio ordenador con el motor Stockfish completo:
+sin cuenta, sin subir nada y sin límite diario.
+
+> La interfaz está en inglés y en español (cámbiala arriba de la página).
+
+---
+
+## Qué hace
+
+- **Importa tus partidas** de chess.com o Lichess con tu nombre de usuario, o
+  desde cualquier PGN que pegues (PGN es el formato de texto estándar para
+  partidas de ajedrez).
+- **Analiza cada jugada** con Stockfish, el motor de ajedrez más fuerte del
+  mundo, con varias copias a la vez (una por cada hilo del procesador). En un
+  ordenador moderno una partida entera tarda segundos, no minutos. Elige
+  *Rápido* (profundidad 20), *Preciso* (profundidad 22, la opción por defecto
+  y más o menos lo que usa chess.com) o *Máximo* (profundidad 26). La misma
+  partida recibe siempre la misma revisión.
+- **Etiqueta cada jugada**: brillante, genial, mejor, excelente, buena,
+  imprecisión, error, omisión, error grave, teoría o forzada (mira la tabla de abajo).
+- **Muestra cómo jugó cada uno**: una precisión de 0 a 100, una barra de
+  evaluación, una gráfica de toda la partida y la mejor jugada como flecha
+  cuando jugaste otra cosa.
+- **Te dice el nombre de la apertura**, sacado de la base de datos de Lichess
+  con más de 3.000 aperturas.
+- **Te deja jugar contra Stockfish** con la dificultad que elijas, y después
+  revisar esa partida también.
+
+## Qué significa cada etiqueta
+
+| Etiqueta | Significado |
+|---|---|
+| Brillante (`!!`) | Tan buena como la mejor jugada, y entrega material a propósito: al menos una pieza por un peón, o cualquier sacrificio que fuerza jaque mate. |
+| Genial (`!`) | La única jugada buena. Todas las demás eran mucho peores. |
+| Mejor | La jugada que elegiría el motor, o una igual de buena. |
+| Excelente | Casi tan buena como la mejor. |
+| Buena | Una jugada razonable que pierde un poco. |
+| Imprecisión (`?!`) | Pierde una parte notable de tus opciones. |
+| Error (`?`) | Pierde una gran parte de tus opciones. |
+| Omisión | Dejas escapar una victoria: tu rival acaba de cometer un error grande y no lo castigas, o tenías un mate forzado y lo dejas pasar. |
+| Error grave (`??`) | Tira la partida, o te mete en un mate forzado. |
+| Teoría | Una jugada de apertura conocida. |
+| Forzada | La única jugada legal. |
+
+## Cómo se juzga una jugada
+
+Cada posición tiene una **probabilidad de ganar** entre 0 y 100 %, calculada a
+partir de la evaluación de Stockfish (es la misma curva que usa Lichess).
+Una jugada se juzga por cuánta de esa probabilidad tira:
+
+| Probabilidad perdida | Etiqueta |
+|---|---|
+| nada (o la jugada del motor) | Mejor |
+| menos de 2 puntos | Excelente |
+| de 2 a 5 | Buena |
+| de 5 a 10 | Imprecisión |
+| de 10 a 20 | Error |
+| 20 o más | Error grave |
+
+Son los mismos límites que publica chess.com para su Game Review.
+
+*Ejemplo:* tienes un 60 % de opciones de ganar, juegas una jugada y ahora solo
+tienes un 45 %. Has perdido 15 puntos, así que la jugada es un **error**.
+
+Ir muy por delante cambia menos de lo que parece: pasar de +10 a +8 te sigue
+dejando totalmente ganado, así que no se castiga como la misma caída en una
+posición igualada.
+
+## Cómo empezar
+
+### Opción 1: descargar y abrir (sin instalar nada)
+
+1. Ve a la página de [Releases](../../releases) y descarga el archivo para tu
+   sistema. Stockfish ya viene dentro, no hay que instalar nada más.
+   - **Windows**: `chess-analyzer-windows-x86_64.zip`. Descomprímelo y haz doble
+     clic en `chess-analyzer.exe`.
+   - **macOS** (Apple Silicon): `chess-analyzer-macos-arm64.zip`. Descomprímelo,
+     haz clic derecho en `chess-analyzer` y elige *Abrir* la primera vez (la app
+     no está firmada por Apple, así que macOS pregunta una vez).
+   - **Linux**: `chess-analyzer-linux-x86_64.AppImage`. Hazlo ejecutable
+     (`chmod +x chess-analyzer-*.AppImage`) y ábrelo.
+2. Tu navegador abre la app en <http://127.0.0.1:8080>. Deja el programa
+   abierto mientras la usas y ciérralo cuando termines.
+
+### Opción 2: compilarlo tú
+
+Necesitas [Rust](https://rustup.rs) y
+[Stockfish](https://stockfishchess.org/download/) (el programa `stockfish`
+tiene que estar en tu `PATH`, es decir, que tu terminal pueda ejecutarlo
+escribiendo `stockfish`).
+
+```sh
+git clone https://github.com/skullbyte/chess-analyzer
+cd chess-analyzer
+cargo build --release
+./target/release/chess-analyzer serve
+```
+
+Después abre <http://127.0.0.1:8080>.
+
+### Modo terminal
+
+También puedes revisar partidas sin el navegador:
+
+```sh
+chess-analyzer chesscom <usuario>         # tus últimas 5 partidas de chess.com
+chess-analyzer lichess <usuario>          # tus últimas 5 partidas de Lichess
+chess-analyzer pgn mi-partida.pgn         # una partida desde un archivo
+chess-analyzer chesscom <usuario> 24      # más profundo: busca hasta profundidad 24
+```
+
+## Ajustes
+
+Elige cuánto de tu ordenador puede usar el análisis, en el menú al lado de la
+profundidad:
+
+| Opción | Usa | Ideal para |
+|---|---|---|
+| Ligero | 2 hilos del procesador, unos 0,6 GB de memoria | portátiles antiguos, o si estás jugando a otra cosa a la vez |
+| Equilibrado (por defecto) | tres cuartas partes de los hilos, hasta 4 GB | la mayoría de ordenadores: rápido y el ordenador sigue fluido |
+| Máximo | todos los hilos, unos 0,3 GB cada uno | la revisión más rápida cuando no estás haciendo nada más |
+
+El análisis siempre funciona con prioridad baja, así que lo que estés haciendo
+recibe el procesador primero.
+
+La opción *Equilibrado* se puede cambiar con variables de entorno, definidas
+antes de abrir la app:
+
+| Variable | Qué hace | Por defecto |
+|---|---|---|
+| `ANALYSIS_THREADS` | Cuántos hilos del procesador puede usar Stockfish | tres cuartas partes |
+| `ANALYSIS_MEMORY_MB` | Memoria que pueden usar entre todos los motores Stockfish, en MB (cada uno ocupa unos 300) | 4096 |
+| `ANALYSIS_NICE` | Prioridad: 0 = normal, hasta 19 = la más baja | 10 |
+
+Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
+
+## Privacidad
+
+- La app solo escucha en tu propio ordenador (`127.0.0.1`), así que nadie más
+  en tu red puede abrirla.
+- Solo se conecta a internet para descargar tus partidas desde las APIs
+  públicas de chess.com y Lichess, y tu navegador carga las piezas y los
+  sonidos desde Lichess. No se sube nada a ningún sitio.
+
+## Créditos
+
+- [Stockfish](https://stockfishchess.org), el motor de ajedrez
+  (GPL-3.0, funciona como un programa aparte).
+- [Lichess](https://lichess.org), por ser increíble y abierto:
+  los nombres de las aperturas ([lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0),
+  la curva de probabilidad de ganar y el método de precisión.
+- Las piezas: el set de Lichess de Colin M.L. Burnett (GPL-2.0+), que tu
+  navegador carga desde Lichess; no viene dentro de la app. Sin internet la app
+  muestra [Chessnut](https://github.com/LexLuengas/chessnut-pieces) de Alexis
+  Luengas (Apache-2.0, licencia en `static/img/pieces/`).
+- Hecho con [Rust](https://www.rust-lang.org),
+  [axum](https://github.com/tokio-rs/axum) y
+  [shakmaty](https://github.com/niklasf/shakmaty).
+
+chess-analyzer es un proyecto independiente y no está afiliado a chess.com
+ni a Lichess.
+
+## Licencia
+
+[MIT](LICENSE): puedes usar, cambiar, compartir e incluso vender este código,
+siempre que mantengas el aviso de copyright. Se ofrece sin ninguna garantía.
