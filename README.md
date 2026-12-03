@@ -18,6 +18,24 @@ no account, no uploads, no daily limit.
 
 ![chess-analyzer reviewing Morphy's Opera Game: the queen sacrifice Qb8+ is marked brilliant](docs/img/demo.gif)
 
+## Download
+
+**[Get the latest version](../../releases/latest)** for Windows 10/11, macOS
+(Apple Silicon) or Linux. Stockfish is included: nothing else to install.
+
+> **The installers are not signed yet.** Signing needs a paid certificate or
+> approval from a free program for open-source projects (planned), so your
+> system warns you once:
+>
+> - **Windows:** "Windows protected your PC" → *More info* → *Run anyway*.
+> - **macOS:** right-click the app → *Open*.
+>
+> The warning is about the missing signature, not about anything the app does.
+> Every file is built by GitHub from this code, and you can check it with the
+> `SHA256SUMS` files on the release page ([SECURITY.md](SECURITY.md)).
+
+More detail below in [Getting started](#getting-started).
+
 ---
 
 ## What it does
@@ -169,6 +187,17 @@ starting the app:
 | `ANALYSIS_NICE` | Priority: 0 = normal, up to 19 = lowest | 10 |
 
 For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
+
+## Known limitations
+
+- **Not signed yet** on Windows and macOS (see [Download](#download)).
+- **No phone app yet.** A version you can install on your phone from the
+  browser is the next thing being built.
+- **macOS: Apple Silicon only** (M1 and later). Intel Macs can
+  [build it themselves](#option-2-build-it-yourself).
+- **Labels are close to chess.com's, not identical:** the same label on 66 % of
+  moves in our test, and most others one step apart (see [Benchmarks](#benchmarks)).
+- **Loading games by username needs the internet**; analysing them doesn't.
 
 ## Privacy
 

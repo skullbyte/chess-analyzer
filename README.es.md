@@ -18,6 +18,24 @@ sin cuenta, sin subir nada y sin límite diario.
 
 ![chess-analyzer revisando la Partida de la Ópera de Morphy: el sacrificio de dama Qb8+ sale como brillante](docs/img/demo-es.gif)
 
+## Descargar
+
+**[Descarga la última versión](../../releases/latest)** para Windows 10/11,
+macOS (Apple Silicon) o Linux. Stockfish va incluido: no hay que instalar nada más.
+
+> **Los instaladores todavía no están firmados.** Firmarlos requiere un
+> certificado de pago o la aprobación de un programa gratuito para proyectos de
+> código abierto (previsto), así que tu sistema avisa una vez:
+>
+> - **Windows:** "Windows protegió su PC" → *Más información* → *Ejecutar de todas formas*.
+> - **macOS:** clic derecho en la app → *Abrir*.
+>
+> El aviso es por la firma que falta, no por nada que haga la app. Cada archivo
+> lo compila GitHub a partir de este código, y puedes comprobarlo con los
+> archivos `SHA256SUMS` de la página de la versión ([SECURITY.md](SECURITY.md)).
+
+Más detalles abajo, en [Cómo empezar](#cómo-empezar).
+
 ---
 
 ## Qué hace
@@ -173,6 +191,18 @@ antes de abrir la app:
 | `ANALYSIS_NICE` | Prioridad: 0 = normal, hasta 19 = la más baja | 10 |
 
 Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
+
+## Limitaciones conocidas
+
+- **Todavía sin firmar** en Windows y macOS (mira [Descargar](#descargar)).
+- **Aún no hay app para el móvil.** Lo próximo que se está construyendo es una
+  versión que puedes instalar en el móvil desde el navegador.
+- **macOS: solo Apple Silicon** (M1 en adelante). En un Mac con Intel puedes
+  [compilarlo tú](#opción-2-compilarlo-tú).
+- **Las etiquetas se parecen a las de chess.com, pero no son idénticas:** la misma
+  etiqueta en el 66 % de las jugadas de nuestra prueba, y casi todas las demás a
+  un paso (mira [Pruebas de rendimiento](#pruebas-de-rendimiento)).
+- **Cargar partidas por usuario necesita internet**; analizarlas no.
 
 ## Privacidad
 
