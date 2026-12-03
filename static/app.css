@@ -206,7 +206,10 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 .promo img { width: 100%; height: 100%; }
 
 @media (max-width: 980px) {
-  #review { grid-template-columns: 1fr; --size: min(680px, calc(100vw - 68px)); }
+  /* Size the board from #review's own width (cqw), not the window's (vw): in
+     Chrome, vw also counts the scrollbar and the page scrolled sideways. */
+  #review { grid-template-columns: 1fr; container-type: inline-size;
+            --size: min(680px, calc(100cqw - 36px)); }
   .side { height: 70vh; }
 }
 /* Phones: everything in one column, board as wide as the screen, big touch targets. */
@@ -230,7 +233,7 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
   #loadBtn .long { display: none; }
   #loadBtn .short { display: inline; }
   .controls { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
-  #review { padding: 8px; gap: 8px; --size: calc(100vw - 16px - 20px - 6px); }
+  #review { padding: 8px; gap: 8px; --size: calc(100cqw - 20px - 6px); }
   .board-row { gap: 6px; }
   #evalbar { width: 20px; }
   .controls button { min-height: 44px; }
