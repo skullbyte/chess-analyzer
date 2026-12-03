@@ -68,7 +68,9 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 #langToggle, #openHelp { padding: 8px 10px; min-width: 44px; }
 #help .settings-head { margin-bottom: -28px; }
 /* Same width in every language, so the buttons after it don't jump when switching. */
-@media (min-width: 601px) { .top-inner .btn[data-i18n="loadGames"] { min-width: 150px; } }
+@media (min-width: 601px) { #loadBtn { min-width: 150px; } }
+#loadBtn .short { display: none; }
+.logo { white-space: nowrap; }
 .welcome { padding: 6px 4px; line-height: 1.5; }
 .welcome h2 { margin: 0 0 6px; font-size: 18px; }
 .welcome p { margin: 0 0 10px; }
@@ -210,14 +212,18 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 /* Phones: everything in one column, board as wide as the screen, big touch targets. */
 @media (max-width: 600px) {
   .top-inner { padding: 8px; gap: 6px; }
-  .logo { flex: 1 1 calc(100% - 180px); font-size: 16px; }
+  .logo { flex: 1 0 calc(100% - 170px); min-width: 0; font-size: 16px; }
   #langToggle, #openHelp { order: -1; min-height: 40px; }
   #openSettings { order: -1; margin-left: auto; min-height: 40px; }
   .logo { order: -2; }
   #source { flex: 0 0 auto; min-height: 40px; }
   #user { width: auto; flex: 1 1 40px; min-width: 0; min-height: 40px; }
   #source { max-width: 110px; }
-  .top-inner .btn[data-i18n="loadGames"] { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; }
+  #loadBtn { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; }
+  /* Short label on phones, so the username box gets the room. */
+  #loadBtn .long { display: none; }
+  #loadBtn .short { display: inline; }
+  #user { min-width: 110px; }
   #msg { flex-basis: 100%; }
   .controls { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
   #review { padding: 8px; gap: 8px; --size: calc(100vw - 16px - 20px - 6px); }
