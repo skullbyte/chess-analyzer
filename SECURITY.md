@@ -8,7 +8,9 @@ an answer as soon as possible, and credit in the fix if you want it.
 
 ## What the app does, so you can check it
 
-- **Runs only on your computer.** The server listens on `127.0.0.1:8080`, so
+- **Runs only on your computer.** The desktop app opens no network port: its
+  window talks to the app through a private `app://` address (`src/desktop.rs`).
+  The browser version (`chess-analyzer serve`) listens on `127.0.0.1:8080`, so
   other devices can't reach it, and it refuses requests from other websites
   (it checks the `Host` and `Origin` headers).
 - **Talks to three sites only:** `api.chess.com` and `lichess.org` to download

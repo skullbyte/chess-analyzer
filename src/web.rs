@@ -169,25 +169,32 @@ fn open_browser(url: &str) {
 }
 
 /// Runs the web app. With `open`, also opens it in the browser once it's ready.
+/// Every page and API route, without any networking. The browser version
+/// serves it on 127.0.0.1:8080 (see `serve`); the desktop app hands the
+/// window's requests to it directly, so it opens no port at all.
+pub fn router() -> Router {
+    Router::new()
+        .route("/", get(page))
+        .route("/app.css", get(styles))
+        .route("/app.js", get(script))
+        .route("/api/games", get(games))
+        .route("/api/pgn", post(pgn))
+        .route("/api/analyse", post(analyse))
+        .route("/api/progress", get(progress))
+        .route("/api/cancel", post(cancel))
+        .route("/img/{name}", get(image))
+        .route("/api/legal", get(legal))
+        .route("/api/move", post(player_move))
+        .route("/api/engine-move", post(engine_reply))
+        .layer(middleware::from_fn(strict_headers))
+        .with_state(Shared::default())
+}
+
 pub fn serve(open: bool) -> Result<(), BoxError> {
     let runtime = tokio::runtime::Runtime::new()?;
     runtime.block_on(async {
-        let app = Router::new()
-            .route("/", get(page))
-            .route("/app.css", get(styles))
-            .route("/app.js", get(script))
-            .route("/api/games", get(games))
-            .route("/api/pgn", post(pgn))
-            .route("/api/analyse", post(analyse))
-            .route("/api/progress", get(progress))
-            .route("/api/cancel", post(cancel))
-            .route("/img/{name}", get(image))
-            .route("/api/legal", get(legal))
-            .route("/api/move", post(player_move))
-            .route("/api/engine-move", post(engine_reply))
-            .layer(middleware::from_fn(local_only))
-            .layer(middleware::from_fn(strict_headers))
-            .with_state(Shared::default());
+        // Over the network, also refuse requests from other websites.
+        let app = router().layer(middleware::from_fn(local_only));
         let listener = tokio::net::TcpListener::bind(ADDRESS).await?;
         println!("chess-analyzer running on http://{ADDRESS}");
         if open {
@@ -718,6 +725,45 @@ async fn engine_reply(Json(request): Json<EngineRequest>) -> Result<Json<Played>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sends one request straight to the router, the way the desktop app does: no port.
+    fn ask(uri: &str, host: &str) -> axum::response::Response {
+        use tower::ServiceExt;
+        let request = axum::http::Request::get(uri)
+            .header(header::HOST, host)
+            .body(axum::body::Body::empty())
+            .unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        runtime.block_on(router().oneshot(request)).unwrap()
+    }
+
+    #[test]
+    fn router_serves_the_page_without_a_network_port() {
+        let page = ask("/", "localhost");
+        assert_eq!(page.status(), StatusCode::OK);
+        assert!(page.headers().contains_key("content-security-policy"));
+        assert_eq!(ask("/app.js", "localhost").status(), StatusCode::OK);
+        assert_eq!(
+            ask("/img/brilliant.svg", "localhost").status(),
+            StatusCode::OK
+        );
+    }
+
+    #[test]
+    fn router_reads_posted_games_without_a_network_port() {
+        use tower::ServiceExt;
+        let request = axum::http::Request::post("/api/pgn")
+            .header(header::HOST, "localhost")
+            .body(axum::body::Body::from("1. e4 e5 2. Nf3 *"))
+            .unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let response = runtime.block_on(router().oneshot(request)).unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = runtime
+            .block_on(axum::body::to_bytes(response.into_body(), usize::MAX))
+            .unwrap();
+        assert!(String::from_utf8_lossy(&body).contains("Nf3"));
+    }
 
     #[test]
     fn page_runs_only_its_own_code() {

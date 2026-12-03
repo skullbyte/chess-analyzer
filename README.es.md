@@ -119,8 +119,7 @@ sistema. Stockfish ya viene dentro.
   distribución: hazlo ejecutable (`chmod +x chess-analyzer_*.AppImage`) y
   ábrelo. En Debian o Ubuntu puedes instalar el `.deb` en su lugar.
 
-La app se abre en su propia ventana. Mientras está abierta también puedes
-usarla desde tu navegador en <http://127.0.0.1:8080>.
+La app se abre en su propia ventana y no abre ningún puerto de red.
 
 ### Opción 2: compilarlo tú
 
@@ -176,8 +175,9 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 
 ## Privacidad
 
-- La app solo escucha en tu propio ordenador (`127.0.0.1`), así que nadie más
-  en tu red puede abrirla.
+- La app de escritorio no abre ningún puerto de red. La versión de navegador
+  (`chess-analyzer serve`) solo escucha en tu propio ordenador (`127.0.0.1`),
+  así que nadie más en tu red puede abrirla.
 - Solo se conecta a internet para descargar tus partidas desde las APIs
   públicas de chess.com y Lichess, y tu navegador carga las piezas y los
   sonidos desde Lichess. No se sube nada a ningún sitio.
