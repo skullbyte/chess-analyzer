@@ -432,7 +432,7 @@
       "depth": 16,
       "best_move": "b3b8",
       "best_move_san": "Qb8+",
-      "classification": "okay",
+      "classification": "blunder",
       "accuracy": 90.53925484147621,
       "opening": null
     },

@@ -358,8 +358,9 @@ fn judge(before: Score, after: Score, mover: Color, engine_move: bool) -> Classi
             w if w >= MATE_STILL_WON => Excellent,
             _ => by_chances,
         },
-        // Let the opponent mate on the next move: always a blunder.
-        (_, Some(-1)) => Blunder,
+        // Let the opponent force mate when the best move avoided it: always a
+        // blunder, even in a lost position (losing faster is worse).
+        (_, Some(a)) if a < 0 => Blunder,
         _ => by_chances,
     }
 }
@@ -1026,11 +1027,36 @@ mod tests {
     }
 
     #[test]
-    fn walking_into_a_longer_mate_is_judged_by_the_lost_chances() {
+    fn allowing_a_forced_mate_that_could_be_avoided_is_a_blunder() {
         // From equal, getting mated throws the game away.
         assert_eq!(judge(Score::Cp(0), Score::Mate(-2), W, false), Blunder);
-        // Already lost (chess.com calls these Best/Excellent/Good): little left to lose.
-        assert_eq!(judge(Score::Cp(-1500), Score::Mate(-8), W, false), Okay);
+        // Even when already lost (decided 2026-12-04, unlike chess.com): losing
+        // faster is worse, and the best move still avoided the mate.
+        assert_eq!(judge(Score::Cp(-1500), Score::Mate(-8), W, false), Blunder);
+        assert_eq!(judge(Score::Cp(-876), Score::Mate(-2), W, false), Blunder);
+        assert_eq!(judge(Score::Cp(1500), Score::Mate(8), B, false), Blunder);
+        // Had a mate, now gets mated.
+        assert_eq!(judge(Score::Mate(3), Score::Mate(-5), W, false), Blunder);
+        // Already getting mated: unchanged, judged by the chances (none left).
+        assert_eq!(judge(Score::Mate(-5), Score::Mate(-2), W, false), Best);
+    }
+
+    #[test]
+    fn a_real_game_move_that_allowed_mate_in_two_is_a_blunder() {
+        // White had only b3 to stop ...Qe1+ Rd1 Qxd1# (the a4 bishop guards d1
+        // and c2); 40.Rd2 allowed it. Stockfish 19 at depth 22.
+        let before = "8/kpp1R2p/p5p1/3p4/b5P1/3PP2P/PP2q3/2KR4 w - - 0 40";
+        let after = "8/kpp1R2p/p5p1/3p4/b5P1/3PP2P/PP1Rq3/2K5 b - - 1 40";
+        let label = classify(
+            before,
+            after,
+            "d1d2",
+            &eval2(Score::Cp(-876), Score::Mate(-2), "b2b3"),
+            &eval2(Score::Mate(-2), Score::Mate(-2), "e2e1"),
+            None,
+            Openings::shared().unwrap(),
+        );
+        assert_eq!(label, Some(Blunder));
     }
 
     #[test]
