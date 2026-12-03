@@ -6,11 +6,12 @@ use shakmaty::san::SanPlus;
 use shakmaty::uci::UciMove;
 use shakmaty::{CastlingMode, Position};
 
+#[cfg(feature = "native")]
 use crate::engine::{Engine, Limit, stockfish_path};
 use crate::game::{BoxError, Ply, fen_of, parse_fen, same_position};
 
 /// Difficulty levels 1–8 → (Stockfish "Skill Level" 0–20, think time in ms).
-const LEVELS: [(u8, u64); 8] = [
+pub const LEVELS: [(u8, u64); 8] = [
     (0, 100),
     (3, 150),
     (6, 200),
@@ -21,11 +22,20 @@ const LEVELS: [(u8, u64); 8] = [
     (20, 1500),
 ];
 
+#[cfg(feature = "native")]
 /// The play engine is small: it must not slow down an analysis running next to it.
 const PLAY_THREADS: u32 = 4;
+#[cfg(feature = "native")]
 const PLAY_HASH_MB: u32 = 64;
 
+#[cfg(feature = "native")]
 static ENGINE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Stockfish "Skill Level" and think time (ms) for difficulty `level`; out of
+/// range levels count as the nearest one (1–8).
+pub fn level_settings(level: u8) -> (u8, u64) {
+    LEVELS[usize::from(level.clamp(1, 8) - 1)]
+}
 
 /// Position after a move: whether the game is over, and how.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -99,6 +109,7 @@ pub fn apply_move(fen: &str, uci: &str, history: &[String]) -> Result<Played, Bo
     })
 }
 
+#[cfg(feature = "native")]
 /// Stockfish's move in `fen` at difficulty `level` (1 = easiest, 8 = full strength).
 pub fn engine_move(fen: &str, level: u8, history: &[String]) -> Result<Played, BoxError> {
     // One play engine at a time: many tabs or fast clicks must not start a
@@ -107,7 +118,7 @@ pub fn engine_move(fen: &str, level: u8, history: &[String]) -> Result<Played, B
         return Err("the game is over".into());
     }
     let _one_at_a_time = ENGINE_LOCK.lock().unwrap_or_else(|p| p.into_inner());
-    let (skill, ms) = LEVELS[usize::from(level.clamp(1, 8) - 1)];
+    let (skill, ms) = level_settings(level);
     let mut engine = Engine::start(&stockfish_path())?;
     engine.set_option("Threads", &PLAY_THREADS.to_string())?;
     engine.set_option("Hash", &PLAY_HASH_MB.to_string())?;

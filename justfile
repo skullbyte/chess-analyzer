@@ -9,6 +9,10 @@ check: fmt-check lint js-check test
 js-check:
     node --check static/app.js
     node --check e2e/browser.mjs
+    node --check pwa/browser-api.js
+    node --check pwa/build.mjs
+    node --check pwa/sw.js
+    node --check wasm/test/parity.mjs
 
 test: test-rs
 lint: lint-rs
@@ -37,3 +41,29 @@ install:
 # Browser test: drives headless Firefox through the real page (service must be running)
 e2e:
     node e2e/browser.mjs
+
+# Browser version (PWA) into target/pwa: the same rules as WebAssembly, the
+# page, and Stockfish.js. Needs `rustup target add wasm32-unknown-unknown`
+# and `cargo install wasm-bindgen-cli --version 0.2.130`.
+pwa:
+    cargo build --release -p chess-analyzer-wasm --target wasm32-unknown-unknown
+    wasm-bindgen --target no-modules --no-typescript --out-dir target/pwa/pkg target/wasm32-unknown-unknown/release/chess_analyzer_wasm.wasm
+    node pwa/build.mjs
+
+# The browser build gives exactly the desktop's answers (run `just pwa` first)
+pwa-test:
+    node --test wasm/test/parity.mjs
+
+# Serve the browser version on http://localhost:8090
+pwa-serve:
+    python3 -m http.server 8090 --bind 127.0.0.1 -d target/pwa
+
+# Browser test on the browser version: the same checks, plus install, phone
+# screen and offline (it serves target/pwa itself, then stops the server)
+e2e-pwa:
+    #!/usr/bin/env bash
+    python3 -m http.server 8090 --bind 127.0.0.1 -d target/pwa >/dev/null 2>&1 &
+    server=$!
+    trap 'kill $server 2>/dev/null' EXIT
+    sleep 1
+    APP_URL=http://127.0.0.1:8090/ PWA_SERVER_PID=$server node e2e/browser.mjs

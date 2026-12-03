@@ -215,7 +215,7 @@ function el(tag, cls, text) {
   return e;
 }
 function img(src, cls) { const i = el("img", cls); i.src = src; i.alt = ""; return i; }
-const icon = (c) => img(`/img/${c}.svg`);
+const icon = (c) => img(`img/${c}.svg`);
 
 // Pieces: Lichess's own set (cburnett), loaded by your browser straight from
 // lichess1.org like the sounds. Without internet, the free Chessnut set built
@@ -262,9 +262,9 @@ $("animOn").checked = animations;
 fillThemeMenus();
 applyTheme();
 function pieceImg(code, cls) {
-  const i = img(piecesOffline ? `/img/${code}.svg` : PIECE_URL + code + ".svg", cls);
+  const i = img(piecesOffline ? `img/${code}.svg` : PIECE_URL + code + ".svg", cls);
   i.onerror = () => {
-    if (i.src.startsWith(PIECE_URL)) { piecesOffline = true; i.src = `/img/${code}.svg`; }
+    if (i.src.startsWith(PIECE_URL)) { piecesOffline = true; i.src = `img/${code}.svg`; }
   };
   return i;
 }
@@ -572,7 +572,7 @@ function renderBoard() {
       if (p) sq.append(pieceImg(`${p === p.toUpperCase() ? "w" : "b"}${p.toUpperCase()}`, "piece"));
       if (f === 0) sq.append(el("span", "coord rank", rank + 1));
       if (r === 7) sq.append(el("span", "coord file", "abcdefgh"[file]));
-      if (name === to && cls) sq.append(img(`/img/${cls}.svg`, "badge"));
+      if (name === to && cls) sq.append(img(`img/${cls}.svg`, "badge"));
       if (targets.has(name)) sq.append(el("div", p ? "target take" : "target"));
       board.append(sq);
     }
@@ -762,7 +762,7 @@ function renderMoveCard() {
   }
   const ply = game.plies[idx - 1], before = evals[idx - 1], cur = evals[idx];
   if (!cur || !cur.classification) {
-    card.append(img("/img/best.svg"), el("div", "sub", t("waiting", { san: ply.san })));
+    card.append(img("img/best.svg"), el("div", "sub", t("waiting", { san: ply.san })));
     card.firstChild.style.opacity = .3;
     return;
   }
@@ -1016,7 +1016,7 @@ function endPlayGame(result, reason) {
   const won = result !== "1/2-1/2" && (result === "1-0") === (playColor === "w");
   $("goTitle").textContent = t(result === "1/2-1/2" ? "draw" : won ? "youWon" : "youLost");
   $("goTitle").style.color = result === "1/2-1/2" ? "var(--text)" : won ? "var(--accent)" : "#e05d5d";
-  $("goIcon").src = result === "1/2-1/2" ? "/img/okay.svg" : won ? "/img/best.svg" : "/img/blunder.svg";
+  $("goIcon").src = result === "1/2-1/2" ? "img/okay.svg" : won ? "img/best.svg" : "img/blunder.svg";
   $("goReason").textContent = t("by", { reason: reasonText(reason), result });
   $("gameOver").hidden = false;
 }

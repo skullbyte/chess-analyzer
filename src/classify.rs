@@ -17,8 +17,8 @@ use shakmaty::san::San;
 use shakmaty::uci::UciMove;
 use shakmaty::{Bitboard, Board, Chess, Color, Move, Position, Role, Square};
 
-use crate::engine::Score;
 use crate::game;
+use crate::uci::Score;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

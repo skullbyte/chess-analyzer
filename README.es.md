@@ -23,6 +23,11 @@ sin cuenta, sin subir nada y sin límite diario.
 **[Descarga la última versión](../../releases/latest)** para Windows 10/11,
 macOS (Apple Silicon) o Linux. Stockfish va incluido: no hay que instalar nada más.
 
+**En el móvil o en cualquier navegador:** abre **[https://skullbyte.github.io/chess-analyzer/](https://skullbyte.github.io/chess-analyzer/)**.
+Funciona entero en tu dispositivo y también sin conexión; para tenerla como una
+app, usa *Instalar app* del navegador (Android, Chrome/Edge en el ordenador) o
+*Compartir → Añadir a pantalla de inicio* (iPhone).
+
 > **Los instaladores todavía no están firmados.** Firmarlos requiere un
 > certificado de pago o la aprobación de un programa gratuito para proyectos de
 > código abierto (previsto), así que tu sistema avisa una vez:
@@ -214,8 +219,12 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 ## Limitaciones conocidas
 
 - **Todavía sin firmar** en Windows y macOS (mira [Descargar](#descargar)).
-- **Aún no hay app para el móvil.** Lo próximo que se está construyendo es una
-  versión que puedes instalar en el móvil desde el navegador.
+- **La versión web usa un Stockfish más pequeño** (Stockfish.js "lite", un hilo
+  por motor): más débil y más lento que el de la app de escritorio, así que sus
+  evaluaciones, y a veces sus etiquetas, pueden variar un poco, y una revisión
+  tarda más, sobre todo en el móvil. Las reglas que convierten evaluaciones en
+  etiquetas son el mismo código Rust, comprobado contra el de escritorio en cada
+  partida de prueba.
 - **macOS: solo Apple Silicon** (M1 en adelante). En un Mac con Intel puedes
   [compilarlo tú](#opción-2-compilarlo-tú).
 - **Las etiquetas se parecen a las de chess.com, pero no son idénticas:** la misma
@@ -225,6 +234,8 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 
 ## Privacidad
 
+- La versión web funciona entera en tu navegador: tus partidas y sus
+  revisiones nunca salen de tu dispositivo.
 - La app de escritorio no abre ningún puerto de red. La versión de navegador
   (`chess-analyzer serve`) solo escucha en tu propio ordenador (`127.0.0.1`),
   así que nadie más en tu red puede abrirla.
@@ -236,6 +247,9 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 
 - [Stockfish](https://stockfishchess.org), el motor de ajedrez
   (GPL-3.0, funciona como un programa aparte).
+- [Stockfish.js](https://github.com/nmrugg/stockfish.js) de Nathan Rugg y
+  Chess.com, el Stockfish de la versión web (GPL-3.0, se descarga al construir
+  la web y su licencia va incluida).
 - [Lichess](https://lichess.org), por ser increíble y abierto:
   los nombres de las aperturas ([lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0),
   la curva de probabilidad de ganar y el método de precisión.

@@ -4,6 +4,7 @@
 //! The URL building and the reading of answers are pure functions, so the
 //! browser version can do the same with `fetch`; only `get` does the network.
 
+#[cfg(feature = "native")]
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -11,19 +12,23 @@ use serde::Deserialize;
 use crate::game::BoxError;
 
 /// chess.com asks API clients to identify themselves; this is a generic name.
+#[cfg(feature = "native")]
 const USER_AGENT: &str = "chess-analyzer (open source game review tool)";
 /// A stalled server must not hang the request forever.
+#[cfg(feature = "native")]
 const TIMEOUT: Duration = Duration::from_secs(20);
 /// Longer than any real username on both sites.
 const MAX_USERNAME: usize = 50;
 /// Every chess.com archive URL we fetch must start with this.
 const CHESSCOM_PLAYERS: &str = "https://api.chess.com/pub/player/";
 
+#[cfg(feature = "native")]
 /// Latest `max` games of a Lichess user, newest first, as one PGN text.
 pub fn lichess(user: &str, max: usize) -> Result<String, BoxError> {
     get(&agent(), &lichess_url(user, max)?)
 }
 
+#[cfg(feature = "native")]
 /// Latest `max` games of a chess.com user, newest first, as one PGN text.
 pub fn chesscom(user: &str, max: usize) -> Result<String, BoxError> {
     let agent = agent(); // one agent: its connection is reused for every month
@@ -98,6 +103,7 @@ fn check_request(user: &str, max: usize) -> Result<(), BoxError> {
     Ok(())
 }
 
+#[cfg(feature = "native")]
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(TIMEOUT))
@@ -105,6 +111,7 @@ fn agent() -> ureq::Agent {
         .into()
 }
 
+#[cfg(feature = "native")]
 fn get(agent: &ureq::Agent, url: &str) -> Result<String, BoxError> {
     Ok(agent
         .get(url)

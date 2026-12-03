@@ -292,39 +292,9 @@ struct AnalyseRequest {
     profile: engine::Profile,
 }
 
-/// Longest game we analyse (positions), and deepest search allowed.
-const MAX_POSITIONS: usize = 600;
-const MAX_DEPTH: u32 = 40;
-
-/// The first four FEN fields (board, turn, castling, en passant).
-fn position_key(fen: &str) -> String {
-    fen.split_whitespace().take(4).collect::<Vec<_>>().join(" ")
-}
-
-/// Checks the whole request before any engine starts: sizes, every FEN, and
-/// that `moves[i]` really turns `fens[i]` into `fens[i + 1]`.
+/// Checks the whole request before any engine starts (see [`check_request`]).
 fn validate(request: &AnalyseRequest) -> Result<(), String> {
-    let n = request.fens.len();
-    if n == 0 || n > MAX_POSITIONS {
-        return Err(format!("need 1–{MAX_POSITIONS} positions, got {n}"));
-    }
-    if request.moves.len() + 1 != n {
-        return Err("need exactly one move between each pair of positions".into());
-    }
-    if request.depth.is_some_and(|d| d == 0 || d > MAX_DEPTH) {
-        return Err(format!("depth must be 1–{MAX_DEPTH}"));
-    }
-    // Every FEN, not only the first: a bad one must fail now, not mid-run.
-    for fen in &request.fens {
-        engine::check_fen(fen).map_err(|e| e.to_string())?;
-    }
-    for (i, uci) in request.moves.iter().enumerate() {
-        let played = play::apply_move(&request.fens[i], uci, &[]).map_err(|e| e.to_string())?;
-        if position_key(&played.played.fen_after) != position_key(&request.fens[i + 1]) {
-            return Err(format!("move {uci} does not lead to position {}", i + 1));
-        }
-    }
-    Ok(())
+    crate::review::check_request(&request.fens, &request.moves, request.depth)
 }
 
 async fn analyse(
@@ -512,7 +482,7 @@ fn run_analysis(
             });
         }
         drop(sender);
-        let mut review = Review::new(&request.fens, &request.moves, openings);
+        let mut review = Review::new(request.fens.clone(), request.moves.clone(), openings);
         let mut in_order = InOrder::default();
         for (i, searched) in results {
             if cancel.load(Ordering::Relaxed) {
@@ -656,6 +626,7 @@ async fn rate_move(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::review::{MAX_DEPTH, MAX_POSITIONS};
 
     /// Sends one request straight to the router, the way the desktop app does: no port.
     fn ask(uri: &str, host: &str) -> axum::response::Response {
@@ -1079,7 +1050,11 @@ mod golden_tests {
             profile: engine::Profile::default(),
         };
         let shared: Shared = Arc::default();
-        let mut review = Review::new(&request.fens, &request.moves, Openings::shared().unwrap());
+        let mut review = Review::new(
+            request.fens.clone(),
+            request.moves.clone(),
+            Openings::shared().unwrap(),
+        );
         for (eval, depth) in evals {
             publish(&shared, &mut review, eval, depth);
         }

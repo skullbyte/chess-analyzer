@@ -154,9 +154,13 @@ try {
 
   // 1. Start-up
   await check("page is sent with a strict security policy", `
-    const res = await fetch("/");
-    const csp = res.headers.get("content-security-policy") || "";
-    return csp.includes("script-src 'self'") && res.headers.get("x-content-type-options") === "nosniff";`);
+    const res = await fetch(location.href);
+    const header = res.headers.get("content-security-policy");
+    // The browser version (GitHub Pages can't send headers) has it as a <meta> tag.
+    const meta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content;
+    const csp = header || meta || "";
+    return csp.includes("script-src 'self'") && !csp.includes("unsafe-inline")
+      && (meta ? !header : res.headers.get("x-content-type-options") === "nosniff");`);
   await check("board is drawn on load (64 squares)", `return document.querySelectorAll("#board .sq").length === 64;`);
   await check("no sound file is downloaded before a sound plays", `
     return !performance.getEntriesByType("resource").some((e) => e.name.includes("/assets/sound/"))
@@ -547,6 +551,33 @@ try {
     // The slow game's job is cancelled once its late answer arrives: the quick
     // one starts after a single 2 s "busy" wait, not after a whole deep review.
     return { ok: game === quick && done && tookMs < 5000 && evals.length === fens.length, tookMs, done };`);
+  if (process.env.PWA_SERVER_PID) {
+    // Browser version only (`just e2e-pwa`): installable, a phone screen, and no connection at all.
+    await check("installable: manifest, icons, and a service worker in control", `
+      const manifest = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
+      const sizes = manifest.icons.map((i) => i.sizes);
+      const controlled = await __t.until(() => !!navigator.serviceWorker.controller, 15000);
+      return { ok: manifest.display === "standalone" && sizes.includes("192x192") && sizes.includes("512x512")
+        && manifest.icons.some((i) => i.purpose === "maskable") && controlled, sizes, controlled };`);
+    await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 844 } });
+    await check("phone screen (390×844): no sideways scroll, the board fits", `
+      await __t.sleep(500);
+      const board = $("board").getBoundingClientRect();
+      return { ok: document.documentElement.scrollWidth <= innerWidth && board.width >= 300 && board.right <= innerWidth,
+        scrollWidth: document.documentElement.scrollWidth, innerWidth, board: board.width };`);
+    process.kill(Number(process.env.PWA_SERVER_PID)); // the site is gone: only the service worker's copy is left
+    await sleep(1000);
+    await send("browsingContext.reload", { context, wait: "complete" });
+    await page(HELPERS);
+    await check("offline: the app opens and reviews a whole game with no server", `
+      const g = (await __t.pgn("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 *"))[0];
+      $("depth").value = "20";
+      openGame(g);
+      const done = await __t.until(() => !analysisRunning && evals.length === fens.length, 120000);
+      $("depth").value = "";
+      return { ok: done && document.querySelectorAll("#board .sq").length === 64 && evals.length === 9
+        && evals[1].classification === "theory", rated: evals.length };`);
+  }
   const consoleOk = consoleErrors.length === 0;
   results.push({ name: "no JavaScript errors in the console", ok: consoleOk, detail: consoleErrors.join(" | ") });
   console.log(`${consoleOk ? "✅" : "❌"} no JavaScript errors in the console${consoleOk ? "" : "  → " + consoleErrors.join(" | ")}`);

@@ -23,6 +23,11 @@ no account, no uploads, no daily limit.
 **[Get the latest version](../../releases/latest)** for Windows 10/11, macOS
 (Apple Silicon) or Linux. Stockfish is included: nothing else to install.
 
+**On a phone or any browser:** open **[https://skullbyte.github.io/chess-analyzer/](https://skullbyte.github.io/chess-analyzer/)**. It runs
+entirely on your device and works offline; to keep it like an app, use your
+browser's *Install app* (Android, desktop Chrome/Edge) or *Share → Add to Home
+Screen* (iPhone).
+
 > **The installers are not signed yet.** Signing needs a paid certificate or
 > approval from a free program for open-source projects (planned), so your
 > system warns you once:
@@ -209,8 +214,12 @@ For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 ## Known limitations
 
 - **Not signed yet** on Windows and macOS (see [Download](#download)).
-- **No phone app yet.** A version you can install on your phone from the
-  browser is the next thing being built.
+- **The web version uses a smaller Stockfish** (Stockfish.js "lite",
+  one thread per engine): weaker and slower than the desktop app's, so its
+  evaluations, and sometimes its labels, can differ a little, and a review
+  takes longer, above all on phones. The rules that turn evaluations into
+  labels are the same Rust code, checked against the desktop's on every test
+  game.
 - **macOS: Apple Silicon only** (M1 and later). Intel Macs can
   [build it themselves](#option-2-build-it-yourself).
 - **Labels are close to chess.com's, not identical:** the same label on 66 % of
@@ -219,6 +228,8 @@ For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 
 ## Privacy
 
+- The web version (the site above) runs entirely in your browser: your games
+  and their reviews never leave your device.
 - The desktop app opens no network port at all. The browser version
   (`chess-analyzer serve`) only listens on your own computer (`127.0.0.1`), so
   nobody else on your network can open it.
@@ -230,6 +241,9 @@ For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 
 - [Stockfish](https://stockfishchess.org), the chess engine
   (GPL-3.0, runs as a separate program).
+- [Stockfish.js](https://github.com/nmrugg/stockfish.js) by Nathan Rugg and
+  Chess.com, Stockfish for the web version (GPL-3.0, downloaded when the
+  site is built, licence shipped with it).
 - [Lichess](https://lichess.org), for being amazing and open:
   the opening names ([lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), CC0),
   the winning-chance curve and accuracy method.

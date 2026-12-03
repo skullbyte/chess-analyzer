@@ -2,24 +2,33 @@
 //! moment after it is played, judged by the same rules as the full review but
 //! with a shorter search. The page asks for one move at a time, in order.
 
+#[cfg(feature = "native")]
 use std::collections::HashMap;
+#[cfg(feature = "native")]
 use std::sync::{LazyLock, Mutex, Once};
+#[cfg(feature = "native")]
 use std::thread;
+#[cfg(feature = "native")]
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
 use crate::classify::{Classification, Openings, PositionEval, classify, move_accuracy};
-use crate::engine::{self, Engine, Limit, side_to_move};
+#[cfg(feature = "native")]
+use crate::engine::{self, Engine, Limit};
 use crate::game::BoxError;
+use crate::uci::side_to_move;
 
 /// Think time per position. Short, so the symbol shows up while you play.
 pub const RATE_MS: u64 = 600;
+#[cfg(feature = "native")]
 /// Threads for the rating engine: the play engine runs at the same time.
 const RATE_THREADS: usize = 2;
+#[cfg(feature = "native")]
 /// Positions remembered, so a position is searched once (it is the "after" of
 /// one move and the "before" of the next). Cleared when full.
 const CACHE_SIZE: usize = 4096;
+#[cfg(feature = "native")]
 /// The rating engine closes after this long without work, so no Stockfish is
 /// left running (and holding memory) once you stop playing.
 const IDLE_CLOSE: Duration = Duration::from_secs(2);
@@ -68,6 +77,7 @@ pub fn rate_with(
     })
 }
 
+#[cfg(feature = "native")]
 /// `fen`'s evaluation from `cache`, or from `search` (then remembered).
 fn cached(
     cache: &Mutex<HashMap<String, PositionEval>>,
@@ -86,20 +96,26 @@ fn cached(
     Ok(found)
 }
 
+#[cfg(feature = "native")]
 static CACHE: LazyLock<Mutex<HashMap<String, PositionEval>>> = LazyLock::new(Mutex::default);
+#[cfg(feature = "native")]
 /// The rating engine and when it last finished a search: kept running between
 /// quick moves; `None` until needed, after it failed, or once idle.
 struct Rater {
     engine: Engine,
     last_used: Instant,
 }
+#[cfg(feature = "native")]
 static ENGINE: Mutex<Option<Rater>> = Mutex::new(None);
+#[cfg(feature = "native")]
 static CLOSER: Once = Once::new();
 
+#[cfg(feature = "native")]
 fn is_idle(last_used: Instant, now: Instant) -> bool {
     now.saturating_duration_since(last_used) >= IDLE_CLOSE
 }
 
+#[cfg(feature = "native")]
 /// Starts (once) a small thread that closes the rating engine when it is idle.
 fn start_idle_closer() {
     CLOSER.call_once(|| {
@@ -121,6 +137,7 @@ fn start_idle_closer() {
     });
 }
 
+#[cfg(feature = "native")]
 fn search(fen: &str) -> Result<PositionEval, BoxError> {
     engine::check_fen(fen)?;
     start_idle_closer();
@@ -156,6 +173,7 @@ fn search(fen: &str) -> Result<PositionEval, BoxError> {
     }
 }
 
+#[cfg(feature = "native")]
 /// Rates one move with Stockfish.
 pub fn rate(request: &RateRequest) -> Result<Rating, BoxError> {
     let openings = Openings::shared()?;

@@ -1,22 +1,11 @@
 // The desktop app on Windows shouldn't open a console window next to its own.
 #![cfg_attr(all(windows, feature = "desktop"), windows_subsystem = "windows")]
 
-mod assets;
-mod classify;
 #[cfg(feature = "desktop")]
-mod desktop;
-mod engine;
-mod game;
-#[cfg(test)]
-mod golden;
-mod import;
-mod play;
-mod rate;
-mod review;
-mod web;
-
-use engine::{GAME_BUDGET_MS, Limit, Score, time_per_position, white_pov};
-use game::{BoxError, Game};
+use chess_analyzer::desktop;
+use chess_analyzer::engine::{self, GAME_BUDGET_MS, Limit, Score, time_per_position, white_pov};
+use chess_analyzer::game::{self, BoxError, Game};
+use chess_analyzer::{import, web};
 
 /// How many recent games to download in the terminal mode.
 const GAMES_TO_FETCH: usize = 5;

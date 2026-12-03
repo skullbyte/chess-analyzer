@@ -29,12 +29,18 @@ jobs:
           echo /usr/games >> "$GITHUB_PATH"
       - name: Formatting
         run: cargo fmt --all -- --check
-      - name: JavaScript syntax (the page and the browser test)
-        run: node --check static/app.js && node --check e2e/browser.mjs
+      - name: JavaScript syntax (the page, the browser version and the tests)
+        run: |
+          for f in static/app.js e2e/browser.mjs pwa/browser-api.js pwa/build.mjs pwa/sw.js wasm/test/parity.mjs; do
+            node --check "$f"
+          done
       - name: Lints
-        run: cargo clippy --all-targets -- -D warnings
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+          # The rules alone, as the browser version builds them.
+          cargo clippy -p chess-analyzer --no-default-features --lib -- -D warnings
       - name: Tests
-        run: cargo test --release
+        run: cargo test --release --workspace
 
   audit:
     runs-on: ubuntu-latest

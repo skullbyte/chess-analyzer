@@ -6,8 +6,8 @@
 <!-- Tells the browser the page is already dark, so "auto dark mode" won't invert it. -->
 <meta name="color-scheme" content="dark">
 <title>chess-analyzer</title>
-<link rel="icon" type="image/svg+xml" href="/img/brilliant.svg">
-<link rel="stylesheet" href="/app.css">
+<link rel="icon" type="image/svg+xml" href="img/brilliant.svg">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
 <dialog id="help" class="panel">
@@ -45,7 +45,7 @@
 </dialog>
 <div class="top">
   <form class="top-inner" id="load">
-    <div class="logo"><img src="/img/brilliant.svg" alt="">chess-analyzer</div>
+    <div class="logo"><img src="img/brilliant.svg" alt="">chess-analyzer</div>
     <select id="source" class="field">
       <option value="chesscom">chess.com</option>
       <option value="lichess">Lichess</option>
@@ -72,7 +72,7 @@
       <div id="gameOver" hidden>
         <div class="go-card">
           <button type="button" class="go-close" id="goClose" data-i18n-title="close" title="Cerrar">×</button>
-          <img id="goIcon" src="/img/best.svg" alt="">
+          <img id="goIcon" src="img/best.svg" alt="">
           <div class="go-title" id="goTitle"></div>
           <div class="go-reason" id="goReason"></div>
           <button type="button" class="btn" id="goAnalyse" data-i18n="analyseGame">Analizar partida</button>
@@ -93,7 +93,7 @@
   <aside class="side">
     <nav class="tabs">
       <button type="button" data-show="games" data-i18n="gamesTab">Partidas</button>
-      <button type="button" data-show="report"><img src="/img/best.svg" alt=""><span data-i18n="reportTab">Informe</span></button>
+      <button type="button" data-show="report"><img src="img/best.svg" alt=""><span data-i18n="reportTab">Informe</span></button>
       <button type="button" data-show="play" data-i18n="playTab">♟ Jugar</button>
     </nav>
     <div id="games" data-tab="games"></div>
@@ -140,6 +140,6 @@
   </aside>
 </main>
 
-<script src="/app.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
