@@ -202,7 +202,7 @@ $("lang").addEventListener("change", () => {
   fillThemeMenus();
   // Texts drawn earlier (game list, status line) are redrawn in the new language.
   if (games.length) { renderGames(); setMsg(t("nGames", { n: games.length })); }
-  if (idle) showIdle(); else render();
+  if (idle) showIdle(); else { render(); updatePlayStatus(); }
 });
 
 let games = [], game = null, fens = [], evals = [], idx = 0, flipped = false, me = "", total = 0;
@@ -302,8 +302,10 @@ $("source").onchange = () => {
 };
 
 
+let loadSeq = 0; // only the newest Load may fill the list
 $("load").onsubmit = async (event) => {
   event.preventDefault();
+  const mySeq = ++loadSeq;
   const source = $("source").value;
   me = source === "pgn" ? "" : $("user").value.trim().toLowerCase();
   const autoLoad = loadingAutomatically;
@@ -316,22 +318,23 @@ $("load").onsubmit = async (event) => {
   $("pgn").classList.remove("bad");
   setMsg(t("loading"));
   try {
-    const res = source === "pgn"
-      ? await fetch("/api/pgn", { method: "POST", body: $("pgn").value })
-      : await fetch(`/api/games?source=${source}&user=${encodeURIComponent(me)}`);
-    if (!res.ok) throw new Error(await res.text());
-    const loaded = await res.json();
+    const loaded = source === "pgn"
+      ? await api("/api/pgn", $("pgn").value)
+      : await api(`/api/games?source=${source}&user=${encodeURIComponent(me)}`);
+    if (mySeq !== loadSeq) return; // a newer Load was sent meanwhile
     if (!loaded.length) {
       return source === "pgn" ? badInput("pgn", t("noPgnGames")) : setMsg(t("noGames", { user: me }), true);
     }
     games = loaded; // a failed load keeps the list you had
+    storage("source", source); // remembered only once it worked
+    if (source !== "pgn") storage("user", me);
     setMsg(t("nGames", { n: games.length }));
     renderGames();
     // Show the list if you asked for it, or if nothing else is open yet
     // (the automatic load at start must not pull you out of a game).
     if (!autoLoad || idle) setTab("games");
   } catch (err) {
-    setMsg(friendlyError(err.message, me), true);
+    if (mySeq === loadSeq) setMsg(friendlyError(err.message, me), true);
   }
 };
 
@@ -407,9 +410,9 @@ let loadingAutomatically = false; // the start-up load, not a click on "Cargar p
 async function stopAnalysis() {
   if (myJob === null) return;
   try {
-    await fetch(`/api/cancel?job=${myJob}`, { method: "POST" });
+    await api(`/api/cancel?job=${myJob}`, "");
     for (let i = 0; i < 50; i++) {
-      const progress = await (await fetch("/api/progress")).json();
+      const progress = await api("/api/progress");
       if (!progress.running) return;
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -418,6 +421,7 @@ async function stopAnalysis() {
 
 /** Opens `g` in the review and analyses it. `asBlack` forces the board's side. */
 async function openGame(g, asBlack) {
+  if (!g.plies.length) return setMsg(t("noMoves"), true); // nothing to show: keep what is open
   const myView = ++view;
   idle = false;
   hideGameOver();
@@ -426,8 +430,6 @@ async function openGame(g, asBlack) {
   thinking = false; busy = false; promotion = null;
   $("review").classList.remove("playing");
   setTab("report");
-  analysisRunning = false;
-  if (!game.plies.length) return setMsg(t("noMoves"), true);
   analysisRunning = true; // until the first progress says otherwise
   fens = [game.plies[0].fen_before, ...game.plies.map((p) => p.fen_after)];
   evals = []; playRatings = []; idx = 0; total = fens.length; gameAcc = [null, null];
@@ -441,23 +443,28 @@ async function openGame(g, asBlack) {
   const depth = $("depth").value ? Number($("depth").value) : null;
   const request = { fens, moves: game.plies.map((p) => p.uci), depth, profile: $("profile").value };
   for (;;) {
-    const res = await fetch("/api/analyse", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request),
-    }).catch((err) => ({ ok: false, status: 0, text: async () => err.message }));
-    if (myView !== view) return;
-    // 409: another tab is analysing. Wait for it instead of stopping it.
-    if (res.status === 409) {
-      $("status").textContent = t("busy");
-      await new Promise((r) => setTimeout(r, 2000));
+    let job;
+    try {
+      ({ job } = await api("/api/analyse", request));
+    } catch (err) {
       if (myView !== view) return;
-      continue;
-    }
-    if (!res.ok) {
+      // 409: another tab is analysing. Wait for it instead of stopping it.
+      if (err.status === 409) {
+        $("status").textContent = t("busy");
+        await new Promise((r) => setTimeout(r, 2000));
+        if (myView !== view) return;
+        continue;
+      }
       analysisRunning = false; // nothing more is coming: the whole game stays browsable
       render();
-      return setMsg(t("analyseFailed", { msg: await res.text() }), true);
+      return setMsg(t("analyseFailed", { msg: err.message }), true);
     }
-    const { job } = await res.json();
+    if (myView !== view) {
+      // Another game was opened while this one was starting: stop this job,
+      // or it would keep the engines busy with nobody watching.
+      api(`/api/cancel?job=${job}`, "").catch(() => {});
+      return;
+    }
     myJob = job;
     try { sessionStorage.setItem("job", job); } catch { /* private window */ }
     setMsg("");
@@ -469,7 +476,7 @@ async function poll(myView, job) {
   if (myView !== view) return; // the user opened something else: stop this loop
   let progress;
   try {
-    progress = await (await fetch("/api/progress")).json();
+    progress = await api("/api/progress");
   } catch {
     // No answer: don't keep the game locked while we wait. Back online, the
     // next progress locks unrated moves again if the review is still running.
@@ -486,6 +493,8 @@ async function poll(myView, job) {
     render();
     return;
   }
+  const changed = progress.evals.length !== evals.length || analysisRunning !== (!!progress.running && !progress.error)
+    || String(progress.game_accuracy) !== String(gameAcc);
   evals = progress.evals.slice(0, fens.length);
   analysisRunning = !!progress.running && !progress.error;
   gameAcc = progress.game_accuracy || [null, null];
@@ -494,7 +503,7 @@ async function poll(myView, job) {
   $("status").textContent = progress.error ? t("error", { msg: progress.error })
     : progress.running ? t("analysing", { done: evals.length, total })
     : t("done", { depth: avgDepth() });
-  render();
+  if (changed) render(); // nothing new: leave the page alone
   if (progress.running) setTimeout(() => poll(myView, job), 500);
 }
 
@@ -535,10 +544,16 @@ function squareXY(sq) {
   return flipped ? [8 - x, 8 - y] : [x, y];
 }
 
+/** One FEN board row ("3p4") as 8 cells: a piece letter or "" for empty. */
+const expandRow = (row) => [...row].flatMap((c) => /\d/.test(c) ? Array(+c).fill("") : [c]);
+
 function renderBoard() {
   const board = $("board");
   board.replaceChildren();
-  const rows = fens[idx].split(" ")[0].split("/");
+  const grid = fens[idx].split(" ")[0].split("/").map(expandRow); // grid[0] = rank 8
+  // Play mode: the squares the selected piece can go to get a dot.
+  const targets = new Set(mode === "play" && selected
+    ? playLegal.filter((m) => m.startsWith(selected)).map((m) => m.slice(2, 4)) : []);
   const ply = idx > 0 ? game.plies[idx - 1] : null;
   const cls = idx > 0 && ratingAt(idx) ? ratingAt(idx).classification : null;
   const color = cls ? CLASSES[cls].color : "#f6f669";
@@ -553,28 +568,26 @@ function renderBoard() {
       if (name === from || name === to) {
         const hl = el("div", "hl"); hl.style.background = color; sq.append(hl);
       }
-      // Expand FEN digits ("3p4") into empty squares.
-      const cells = [...rows[7 - rank]].flatMap((c) => /\d/.test(c) ? Array(+c).fill("") : [c]);
-      const p = cells[file];
+      const p = grid[7 - rank][file];
       if (p) sq.append(pieceImg(`${p === p.toUpperCase() ? "w" : "b"}${p.toUpperCase()}`, "piece"));
       if (f === 0) sq.append(el("span", "coord rank", rank + 1));
       if (r === 7) sq.append(el("span", "coord file", "abcdefgh"[file]));
       if (name === to && cls) sq.append(img(`/img/${cls}.svg`, "badge"));
-      // Play mode: dots on the squares the selected piece can go to.
-      if (mode === "play" && selected && playLegal.some((m) => m.startsWith(selected + name))) {
-        sq.append(el("div", p ? "target take" : "target"));
-      }
+      if (targets.has(name)) sq.append(el("div", p ? "target take" : "target"));
       board.append(sq);
     }
   }
   drawArrows();
   renderPromotion();
+  // A redraw mid-drag (a rating arrived) keeps the lifted piece hidden.
+  if (drag) board.querySelector(`[data-square="${drag.from}"] .piece`)?.classList.add("lifted");
 }
 
 /** Animates the piece now on `to` as if it slid there from `from`. */
 function slidePiece(from, to) {
   if (!animations || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const start = __sq(from), end = __sq(to);
+  const square = (name) => $("board").querySelector(`[data-square="${name}"]`);
+  const start = square(from), end = square(to);
   const piece = end && end.querySelector(".piece");
   if (!start || !piece) return;
   const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
@@ -586,7 +599,6 @@ function slidePiece(from, to) {
   piece.style.transform = "";
   piece.addEventListener("transitionend", () => { piece.style.zIndex = ""; }, { once: true });
 }
-const __sq = (name) => document.querySelector(`#board [data-square="${name}"]`);
 
 /** Hint: if the played move wasn't the best, show what was. */
 function drawArrows() {
@@ -597,9 +609,7 @@ function drawArrows() {
   const uci = before.best_move;
   if (!uci || uci.length < 4) return;
   const [x1, y1] = squareXY(uci.slice(0, 2)), [x2, y2] = squareXY(uci.slice(2, 4));
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.id = "arrows";
-  svg.setAttribute("viewBox", "0 0 8 8");
+  const svg = svgEl("svg", { id: "arrows", viewBox: "0 0 8 8" });
   // Stop the shaft short so the arrow head lands on the square centre.
   const len = Math.hypot(x2 - x1, y2 - y1), k = (len - 0.3) / len;
   const green = "rgba(152,188,73,.9)";
@@ -872,11 +882,7 @@ function go(to) {
 // Lichess's own sounds, loaded by your browser straight from lichess1.org
 // (they are not free to redistribute, so they are not stored in this repo).
 const SOUND_URL = "https://lichess1.org/assets/sound/standard/";
-const SOUNDS = {};
-for (const name of ["Move", "Capture", "Check", "GenericNotify"]) {
-  SOUNDS[name] = new Audio(SOUND_URL + name + ".mp3");
-  SOUNDS[name].preload = "auto";
-}
+const SOUNDS = {}; // created on first use: nothing is downloaded until a sound plays
 let muted = storage("muted") === "1";
 $("soundOn").checked = !muted;
 $("soundOn").onchange = () => {
@@ -885,7 +891,7 @@ $("soundOn").onchange = () => {
 };
 
 function play(name) {
-  const sound = SOUNDS[name];
+  const sound = SOUNDS[name] ??= new Audio(SOUND_URL + name + ".mp3");
   sound.currentTime = 0; // restart if the previous move is still playing
   sound.play().catch(() => {}); // offline or blocked: stay silent
 }
@@ -914,12 +920,16 @@ let promotion = null; // "e7e8" while the promotion menu is open
 
 let drag = null;    // { from, ghost } while a piece is being dragged
 
+/** The page's one door to the server. No `body`: GET. A string body is sent
+ * as it is (PGN text), anything else as JSON. A refused request throws an
+ * Error carrying the HTTP `status`; an empty answer (204) gives null. */
 async function api(url, body) {
-  const res = body === undefined ? await fetch(url) : await fetch(url, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-  });
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
+  const init = body === undefined ? {} : typeof body === "string"
+    ? { method: "POST", body }
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const res = await fetch(url, init);
+  if (!res.ok) throw Object.assign(new Error(await res.text()), { status: res.status });
+  return res.status === 204 ? null : res.json();
 }
 
 const lastFen = () => fens[fens.length - 1];
@@ -931,8 +941,7 @@ const myTurn = () => playActive() && !thinking && !busy && sideToMove(lastFen())
 /** Piece letter on `square` in `fen` ("P", "n"…) or "". */
 function pieceAt(fen, square) {
   const rows = fen.split(" ")[0].split("/");
-  const cells = [...rows[8 - Number(square[1])]].flatMap((c) => /\d/.test(c) ? Array(+c).fill("") : [c]);
-  return cells["abcdefgh".indexOf(square[0])] || "";
+  return expandRow(rows[8 - Number(square[1])])["abcdefgh".indexOf(square[0])] || "";
 }
 const isMine = (piece) => piece && (piece === piece.toUpperCase() ? "w" : "b") === playColor;
 
@@ -958,9 +967,15 @@ function newPlayGame() {
 }
 
 async function loadLegal() {
-  try { playLegal = await api(`/api/legal?fen=${encodeURIComponent(lastFen())}`); }
-  catch (err) { setMsg(t("error", { msg: err.message }), true); }
-  updatePlayStatus();
+  const myView = view;
+  playLegal = []; // no moves from the old position while we wait
+  try {
+    const legal = await api(`/api/legal?fen=${encodeURIComponent(lastFen())}`);
+    if (myView === view) playLegal = legal; // else: a new game started meanwhile
+  } catch (err) {
+    if (myView === view) setMsg(t("error", { msg: err.message }), true);
+  }
+  if (myView === view) updatePlayStatus();
 }
 
 function addPly(p) {
@@ -1063,7 +1078,7 @@ async function tryMove(uci) {
   const myView = view;
   try {
     const played = await api("/api/move", { fen: lastFen(), uci: move, history: pastFens() });
-    if (myView !== view) return; // a new game started meanwhile
+    if (myView !== view || playOver) return; // a new game started, or you resigned
     addPly(played);
     if (!playOver) await engineTurn();
   } catch (err) {
@@ -1078,15 +1093,22 @@ async function engineTurn() {
   thinking = true;
   updatePlayStatus();
   try {
-    const reply = await api("/api/engine-move", { fen: lastFen(), level: playLevel, history: pastFens() });
+    const ask = () => api("/api/engine-move", { fen: lastFen(), level: playLevel, history: pastFens() });
+    // One retry: a dropped answer (Wi-Fi blip) must not leave the game stuck.
+    const reply = await ask().catch((err) => {
+      if (err.status !== undefined || myView !== view || playOver) throw err;
+      return ask();
+    });
     if (myView !== view) return;
     thinking = false;
+    if (playOver) return updatePlayStatus(); // you resigned while it was thinking
     addPly(reply);
     if (!playOver) await loadLegal();
   } catch (err) {
     if (myView !== view) return;
     thinking = false;
-    setMsg(t("error", { msg: err.message }), true);
+    updatePlayStatus();
+    if (!playOver) setMsg(t("error", { msg: err.message }), true);
   }
 }
 
@@ -1142,17 +1164,17 @@ $("board").addEventListener("pointerdown", (event) => {
   ghost.style.top = event.clientY + "px";
   document.body.append(ghost);
   lifted.classList.add("lifted");
-  drag = { from: square, ghost };
+  drag = { from: square, ghost, pointer: event.pointerId };
 });
 
 window.addEventListener("pointermove", (event) => {
-  if (!drag) return;
+  if (!drag || event.pointerId !== drag.pointer) return; // another finger
   drag.ghost.style.left = event.clientX + "px";
   drag.ghost.style.top = event.clientY + "px";
 });
 
 window.addEventListener("pointerup", (event) => {
-  if (!drag) return;
+  if (!drag || event.pointerId !== drag.pointer) return; // another finger
   const { from, ghost } = drag;
   drag = null;
   ghost.remove();
@@ -1204,10 +1226,6 @@ showIdle();
 $("source").value = storage("source") || "chesscom";
 $("user").value = storage("user") || "";
 $("source").onchange();
-$("load").addEventListener("submit", () => {
-  storage("source", $("source").value);
-  if ($("source").value !== "pgn") storage("user", $("user").value.trim());
-});
 // Your games load by themselves once you have typed your username before.
 // Marks the start-up load as automatic, so it never switches your tab.
 if ($("source").value !== "pgn" && $("user").value) {
@@ -1228,8 +1246,10 @@ document.addEventListener("keydown", (event) => {
     if (promotion) { promotion = null; renderBoard(); }
     return;
   }
-  // Arrow keys inside a form field belong to the field, not the board.
+  // Arrow keys inside a form field belong to the field, not the board;
+  // Alt/Ctrl/Cmd + arrow is the browser's (Back, Forward…); an open dialog owns the keys.
   if (event.target.matches("input, textarea, select")) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || document.querySelector("dialog[open]")) return;
   const keys = { ArrowLeft: idx - 1, ArrowRight: idx + 1, Home: 0, End: fens.length - 1 };
   if (event.key in keys) { event.preventDefault(); go(keys[event.key]); }
 });

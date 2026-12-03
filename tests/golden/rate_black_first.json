@@ -1,0 +1,51 @@
+[
+  {
+    "move": "e5d5",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "e1d2",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "d5c4",
+    "rating": {
+      "accuracy": 16.930489872997807,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "e2e4",
+    "rating": {
+      "accuracy": 16.033790129645457,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "c4d4",
+    "rating": {
+      "accuracy": 96.55051538407025,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "e4e5",
+    "rating": {
+      "accuracy": 96.55051538407025,
+      "classification": "excellent"
+    }
+  },
+  {
+    "move": "d4e5",
+    "rating": {
+      "accuracy": 96.94685266933497,
+      "classification": "best"
+    }
+  }
+]

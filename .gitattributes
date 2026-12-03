@@ -1,0 +1,4 @@
+# Golden files and fixtures are compared byte for byte: never convert their
+# line endings (a Windows checkout would otherwise turn \n into \r\n).
+tests/golden/** -text
+tests/fixtures/** -text

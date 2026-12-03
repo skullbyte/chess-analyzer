@@ -1,0 +1,121 @@
+{
+  "job": 0,
+  "total": 0,
+  "evals": [
+    {
+      "score": {
+        "cp": 33
+      },
+      "second": {
+        "cp": 20
+      },
+      "depth": 16,
+      "best_move": "e2e4",
+      "best_move_san": "e4",
+      "classification": null,
+      "accuracy": null,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 21
+      },
+      "second": {
+        "cp": 22
+      },
+      "depth": 16,
+      "best_move": "e7e5",
+      "best_move_san": "e5",
+      "classification": "theory",
+      "accuracy": 96.16688056074393,
+      "opening": "King's Pawn Game"
+    },
+    {
+      "score": {
+        "cp": 32
+      },
+      "second": {
+        "cp": 14
+      },
+      "depth": 16,
+      "best_move": "g1f3",
+      "best_move_san": "Nf3",
+      "classification": "theory",
+      "accuracy": 96.56041206184929,
+      "opening": "King's Pawn Game"
+    },
+    {
+      "score": {
+        "cp": -26
+      },
+      "second": {
+        "cp": -25
+      },
+      "depth": 16,
+      "best_move": "b8c6",
+      "best_move_san": "Nc6",
+      "classification": "theory",
+      "accuracy": 79.61792134559718,
+      "opening": "King's Pawn Game: Wayward Queen Attack"
+    },
+    {
+      "score": {
+        "cp": -23
+      },
+      "second": {
+        "cp": -100
+      },
+      "depth": 16,
+      "best_move": "f1c4",
+      "best_move_san": "Bc4",
+      "classification": "best",
+      "accuracy": 99.76922926501707,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": -28
+      },
+      "second": {
+        "cp": -1
+      },
+      "depth": 16,
+      "best_move": "g7g6",
+      "best_move_san": "g6",
+      "classification": "best",
+      "accuracy": 98.95731000646462,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 1
+      },
+      "second": {
+        "cp": -261
+      },
+      "depth": 16,
+      "best_move": "h5f7",
+      "best_move_san": "Qxf7#",
+      "classification": "blunder",
+      "accuracy": 8.287294654197822,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 0
+      },
+      "depth": 0,
+      "best_move": "(none)",
+      "best_move_san": null,
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    }
+  ],
+  "running": false,
+  "error": null,
+  "game_accuracy": [
+    89.68671215223895,
+    18.251150462847065
+  ]
+}

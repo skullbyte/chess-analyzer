@@ -1,0 +1,5 @@
+[Event "En passant, underpromotion with capture, castling"]
+[Result "*"]
+
+1. e4 Nf6 2. e5 d5 3. exd6 e6 4. dxc7 Qd7 5. cxb8=N Rxb8 6. Nf3 Bc5 7. Be2 O-O
+8. O-O b5 *

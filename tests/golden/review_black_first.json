@@ -1,0 +1,124 @@
+{
+  "job": 0,
+  "total": 0,
+  "evals": [
+    {
+      "score": {
+        "cp": 27
+      },
+      "second": {
+        "cp": 28
+      },
+      "depth": 16,
+      "best_move": "e5d4",
+      "best_move_san": "Kd4",
+      "classification": null,
+      "accuracy": null,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 11
+      },
+      "second": {
+        "cp": 11
+      },
+      "depth": 16,
+      "best_move": "e2e3",
+      "best_move_san": "e3",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 12
+      },
+      "second": {
+        "cp": 13
+      },
+      "depth": 16,
+      "best_move": "d5e4",
+      "best_move_san": "Ke4",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 592
+      },
+      "second": {
+        "cp": 53
+      },
+      "depth": 16,
+      "best_move": "d2e3",
+      "best_move_san": "Ke3",
+      "classification": "blunder",
+      "accuracy": 16.930489872997807,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 0
+      },
+      "second": {
+        "cp": 2
+      },
+      "depth": 16,
+      "best_move": "c4d4",
+      "best_move_san": "Kd4",
+      "classification": "blunder",
+      "accuracy": 16.033790129645457,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 11
+      },
+      "second": {
+        "cp": 8
+      },
+      "depth": 16,
+      "best_move": "d2e1",
+      "best_move_san": "Ke1",
+      "classification": "best",
+      "accuracy": 96.55051538407025,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 0
+      },
+      "second": {
+        "cp": 0
+      },
+      "depth": 16,
+      "best_move": "d4e5",
+      "best_move_san": "Kxe5",
+      "classification": "excellent",
+      "accuracy": 96.55051538407025,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 10
+      },
+      "second": {
+        "cp": 5
+      },
+      "depth": 16,
+      "best_move": "d2e3",
+      "best_move_san": "Ke3",
+      "classification": "best",
+      "accuracy": 96.94685266933497,
+      "opening": null
+    }
+  ],
+  "running": false,
+  "error": null,
+  "game_accuracy": [
+    29.330003427289444,
+    35.89774813930768
+  ]
+}

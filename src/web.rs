@@ -13,28 +13,21 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 
-use axum::extract::{Query, State};
-use axum::http::StatusCode;
-use axum::response::Html;
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::middleware::{self, Next};
+use axum::response::{Html, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::{Deserialize, Serialize};
 
-use axum::extract::Path;
-use axum::extract::Request;
-use axum::http::{HeaderValue, header};
-use axum::middleware::{self, Next};
-use axum::response::Response;
-use shakmaty::Color;
-
 use crate::assets;
-use crate::classify::{
-    Classification, Openings, PositionEval, classify, game_accuracy, move_accuracy, win_percent,
-};
-use crate::engine::{self, Limit, Score, white_pov};
+use crate::classify::{Openings, PositionEval};
+use crate::engine::{self, Limit};
 use crate::game::{self, BoxError, Game};
 use crate::import;
 use crate::play::{self, Played};
+use crate::review::{Eval, Review};
 
 /// Only this PC can open the page. Use "0.0.0.0:8080" to allow the local network.
 pub const ADDRESS: &str = "127.0.0.1:8080";
@@ -54,25 +47,6 @@ struct Progress {
     error: Option<String>,
     /// [White, Black] game accuracy (Lichess method), 0–100.
     game_accuracy: [Option<f64>; 2],
-}
-
-#[derive(Clone, Serialize)]
-struct Eval {
-    /// From White's point of view.
-    score: Score,
-    /// Score of the second-best move, from White's point of view.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    second: Option<Score>,
-    depth: u32,
-    best_move: String,
-    /// The same move in human notation ("Nf3"); `None` when the game is over.
-    best_move_san: Option<String>,
-    /// For the move that led to this position (none for the start position).
-    classification: Option<Classification>,
-    /// 0–100 for the move that led here.
-    accuracy: Option<f64>,
-    /// Opening name, if this position is in the book.
-    opening: Option<String>,
 }
 
 type Shared = Arc<Mutex<Progress>>;
@@ -340,7 +314,10 @@ fn validate(request: &AnalyseRequest) -> Result<(), String> {
     if request.depth.is_some_and(|d| d == 0 || d > MAX_DEPTH) {
         return Err(format!("depth must be 1–{MAX_DEPTH}"));
     }
-    engine::check_fen(&request.fens[0]).map_err(|e| e.to_string())?;
+    // Every FEN, not only the first: a bad one must fail now, not mid-run.
+    for fen in &request.fens {
+        engine::check_fen(fen).map_err(|e| e.to_string())?;
+    }
     for (i, uci) in request.moves.iter().enumerate() {
         let played = play::apply_move(&request.fens[i], uci, &[]).map_err(|e| e.to_string())?;
         if position_key(&played.played.fen_after) != position_key(&request.fens[i + 1]) {
@@ -355,6 +332,7 @@ async fn analyse(
     Json(request): Json<AnalyseRequest>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     validate(&request).map_err(|msg| (StatusCode::BAD_REQUEST, msg))?;
+    let key = cache_key(&request); // built before locking: it copies every FEN
     let (job, cancel) = {
         let mut progress = lock(&shared);
         if progress.running {
@@ -362,10 +340,7 @@ async fn analyse(
             return Err((StatusCode::CONFLICT, msg));
         }
         let job = progress.job + 1;
-        let cached = CACHE
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .get(&cache_key(&request));
+        let cached = CACHE.lock().unwrap_or_else(|e| e.into_inner()).get(&key);
         if let Some(done) = cached {
             *progress = Progress {
                 job,
@@ -389,8 +364,7 @@ async fn analyse(
     thread::spawn(move || {
         // Logged to the journal: `journalctl --user -u chess-analyzer`.
         let started = std::time::Instant::now();
-        let budget = engine::analysis_budget(request.profile);
-        let layout = engine::engine_layout(budget.threads, budget.memory_mb, request.fens.len());
+        let layout = layout_for(&request);
         eprintln!(
             "analysis {job} started: {} positions, depth {:?}, {} engines x {} threads",
             request.fens.len(),
@@ -401,7 +375,13 @@ async fn analyse(
         // catch_unwind: even if something panics, `running` goes back to false
         // and the next analysis can start (otherwise every request gets 409).
         let result = panic::catch_unwind(AssertUnwindSafe(|| {
-            run_analysis(&shared, &request, &cancel)
+            run_analysis(
+                &shared,
+                &request,
+                &engine::stockfish_path(),
+                layout,
+                &cancel,
+            )
         }))
         .unwrap_or_else(|_| Err("internal error (panic) during analysis".into()));
         let mut progress = lock(&shared);
@@ -416,7 +396,7 @@ async fn analyse(
                 CACHE
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
-                    .put(cache_key(&request), done);
+                    .put(key, done);
             }
             Err(err) => {
                 eprintln!(
@@ -490,6 +470,12 @@ type Searched = (PositionEval, u32);
 /// Depth when the page doesn't ask for one: about what chess.com's Game Review uses.
 const DEFAULT_DEPTH: u32 = 22;
 
+/// How many engines and threads each a request gets (its profile, this PC).
+fn layout_for(request: &AnalyseRequest) -> engine::EngineLayout {
+    let budget = engine::analysis_budget(request.profile);
+    engine::engine_layout(budget.threads, budget.memory_mb, request.fens.len())
+}
+
 /// Every position is searched to a fixed depth (the default, or the one asked for).
 fn search_limit(depth: Option<u32>) -> Limit {
     Limit::Depth(depth.unwrap_or(DEFAULT_DEPTH))
@@ -500,12 +486,12 @@ fn search_limit(depth: Option<u32>) -> Limit {
 fn run_analysis(
     shared: &Shared,
     request: &AnalyseRequest,
+    engine_path: &str,
+    layout: engine::EngineLayout,
     cancel: &Arc<AtomicBool>,
 ) -> Result<(), BoxError> {
-    let openings = Openings::load()?;
+    let openings = Openings::shared()?;
     let n = request.fens.len();
-    let budget = engine::analysis_budget(request.profile);
-    let layout = engine::engine_layout(budget.threads, budget.memory_mb, n);
     let limit = search_limit(request.depth);
     let next = AtomicUsize::new(0);
     let (sender, results) = mpsc::channel::<(usize, Result<Searched, String>)>();
@@ -514,43 +500,19 @@ fn run_analysis(
             let sender = sender.clone();
             let next = &next;
             scope.spawn(move || {
-                let started =
-                    engine::start_analysis_engine(layout.threads_each, layout.hash_each_mb);
-                let mut engine = match started {
-                    Ok(engine) => engine,
-                    Err(err) => {
-                        let _ = sender.send((0, Err(err.to_string())));
-                        return;
-                    }
-                };
-                engine.set_stop_flag(cancel.clone());
-                loop {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    if i >= n || cancel.load(Ordering::Relaxed) {
-                        break;
-                    }
-                    let fen = &request.fens[i];
-                    let searched = engine
-                        .new_search()
-                        .and_then(|()| engine.analyse(fen, limit))
-                        .map_err(|e| e.to_string());
-                    let searched = searched.map(|analysis| {
-                        let eval = PositionEval {
-                            score: white_pov(analysis.info.score, fen),
-                            second: analysis.second.map(|s| white_pov(s.score, fen)),
-                            best_move: analysis.best_move,
-                        };
-                        (eval, analysis.info.depth)
-                    });
-                    let failed = searched.is_err();
-                    if sender.send((i, searched)).is_err() || failed {
-                        break;
-                    }
-                }
+                engine_worker(
+                    engine_path,
+                    &request.fens,
+                    layout,
+                    limit,
+                    next,
+                    cancel,
+                    &sender,
+                )
             });
         }
         drop(sender);
-        let mut reviewer = Reviewer::new(request);
+        let mut review = Review::new(&request.fens, &request.moves, openings);
         let mut in_order = InOrder::default();
         for (i, searched) in results {
             if cancel.load(Ordering::Relaxed) {
@@ -563,8 +525,8 @@ fn run_analysis(
                     return Err(err.into());
                 }
             };
-            for (i, (current, depth)) in in_order.push(i, searched) {
-                reviewer.publish(shared, &openings, i, current, depth);
+            for (_, (current, depth)) in in_order.push(i, searched) {
+                publish(shared, &mut review, current, depth);
             }
         }
         if cancel.load(Ordering::Relaxed) || in_order.done() < n {
@@ -574,98 +536,59 @@ fn run_analysis(
     })
 }
 
-/// Reviews positions one by one, in game order, and publishes them.
-struct Reviewer<'a> {
-    request: &'a AnalyseRequest,
-    previous: Option<PositionEval>,
-    /// Score of the position before `previous`, to spot a Miss.
-    earlier: Option<Score>,
-    first_mover: Color,
-    /// White's win % per position, for game accuracy.
-    wins: Vec<f64>,
-}
-
-fn white_to_move(fen: &str) -> bool {
-    fen.split_whitespace().nth(1) != Some("b")
-}
-
-impl<'a> Reviewer<'a> {
-    fn new(request: &'a AnalyseRequest) -> Self {
-        let first_mover = match request.fens.first() {
-            Some(fen) if !white_to_move(fen) => Color::Black,
-            _ => Color::White,
-        };
-        Self {
-            request,
-            previous: None,
-            earlier: None,
-            first_mover,
-            wins: Vec::new(),
+/// One engine's loop: starts Stockfish, then searches the next position
+/// nobody has taken until none are left, the run is cancelled or a search fails.
+fn engine_worker(
+    engine_path: &str,
+    fens: &[String],
+    layout: engine::EngineLayout,
+    limit: Limit,
+    next: &AtomicUsize,
+    cancel: &Arc<AtomicBool>,
+    sender: &mpsc::Sender<(usize, Result<Searched, String>)>,
+) {
+    let mut engine = match engine::start_analysis_engine(
+        engine_path,
+        layout.threads_each,
+        layout.hash_each_mb,
+    ) {
+        Ok(engine) => engine,
+        Err(err) => {
+            let _ = sender.send((0, Err(err.to_string())));
+            return;
+        }
+    };
+    engine.set_stop_flag(cancel.clone());
+    loop {
+        let i = next.fetch_add(1, Ordering::Relaxed);
+        if i >= fens.len() || cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        let fen = &fens[i];
+        let searched = engine
+            .new_search()
+            .and_then(|()| engine.analyse(fen, limit))
+            .map(|analysis| {
+                let depth = analysis.info.depth;
+                (analysis.into_eval(fen), depth)
+            })
+            .map_err(|e| e.to_string());
+        let failed = searched.is_err();
+        if sender.send((i, searched)).is_err() || failed {
+            break;
         }
     }
-
-    /// Judges the move that led to position `i` and adds position `i` to the progress.
-    fn publish(
-        &mut self,
-        shared: &Shared,
-        openings: &Openings,
-        i: usize,
-        current: PositionEval,
-        depth: u32,
-    ) {
-        let request = self.request;
-        let fen = &request.fens[i];
-        let previous = &self.previous;
-        let first_mover = self.first_mover;
-        let wins = &mut self.wins;
-        // Judge the move that led here, now that both sides of it are known.
-        let review = match (&previous, i.checked_sub(1)) {
-            (Some(before), Some(prev)) => {
-                let (fen_before, played) = (&request.fens[prev], &request.moves[prev]);
-                let mover = if fen_before.split_whitespace().nth(1) == Some("b") {
-                    Color::Black
-                } else {
-                    Color::White
-                };
-                MoveReview {
-                    classification: classify(
-                        fen_before,
-                        fen,
-                        played,
-                        before,
-                        &current,
-                        self.earlier,
-                        openings,
-                    ),
-                    accuracy: Some(move_accuracy(before.score, current.score, mover)),
-                }
-            }
-            _ => MoveReview::default(),
-        };
-        wins.push(win_percent(current.score, white_to_move(fen)));
-        let (white_acc, black_acc) = game_accuracy(wins, first_mover);
-        let mut progress = lock(shared);
-        progress.game_accuracy = [white_acc, black_acc];
-        progress.evals.push(Eval {
-            score: current.score,
-            second: current.second,
-            depth,
-            best_move: current.best_move.clone(),
-            best_move_san: game::uci_to_san(fen, &current.best_move),
-            classification: review.classification,
-            accuracy: review.accuracy,
-            opening: openings.name(fen).map(String::from),
-        });
-        drop(progress); // unlock before the next (slow) engine search
-        self.earlier = self.previous.as_ref().map(|p| p.score);
-        self.previous = Some(current);
-    }
 }
 
-#[derive(Default)]
-struct MoveReview {
-    classification: Option<Classification>,
-    accuracy: Option<f64>,
+/// Reviews the next position and shows it to the page.
+fn publish(shared: &Shared, review: &mut Review, current: PositionEval, depth: u32) {
+    let Some(eval) = review.push(current, depth) else {
+        return;
+    };
+    let game_accuracy = review.game_accuracy();
+    let mut progress = lock(shared);
+    progress.game_accuracy = game_accuracy;
+    progress.evals.push(eval);
 }
 
 /// Images built into the binary: piece SVGs and classification icons.
@@ -961,29 +884,26 @@ mod tests {
     /// Needs the real `stockfish` binary in PATH.
     #[test]
     fn parallel_analysis_keeps_every_eval_on_its_position() {
-        // 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5 Qd4
-        let moves = [
-            "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "f3e5", "d8d4",
-        ];
-        let mut fens = vec!["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1".to_string()];
-        for uci in moves {
-            let next = play::apply_move(fens.last().unwrap(), uci, &[]).unwrap();
-            fens.push(next.played.fen_after);
-        }
-        let request = AnalyseRequest {
-            fens: fens.clone(),
-            moves: moves.iter().map(|m| m.to_string()).collect(),
-            depth: Some(10),
-            profile: engine::Profile::Balanced,
-        };
+        let request = ruy_lopez_request();
         let shared = Shared::default();
         let cancel = Arc::new(AtomicBool::new(false));
-        run_analysis(&shared, &request, &cancel).unwrap();
+        let fake = crate::golden::fake_engine();
+        run_analysis(&shared, &request, &fake, FOUR_ENGINES, &cancel).unwrap();
         let progress = lock(&shared);
-        assert_eq!(progress.evals.len(), fens.len());
-        for (fen, eval) in fens.iter().zip(&progress.evals) {
-            // The best move must be legal in the position it belongs to.
-            assert!(play::apply_move(fen, &eval.best_move, &[]).is_ok(), "{fen}");
+        assert_eq!(progress.evals.len(), request.fens.len());
+        // The fake engine scores each position with its own ply number, so
+        // every eval must sit exactly on the position it was searched for,
+        // whichever of the four engines finished first.
+        for (i, eval) in progress.evals.iter().enumerate() {
+            // Ply number as the engine said it (side to move), then turned
+            // to White's view like every eval the page gets.
+            let ply = i32::try_from(i).unwrap() + 2;
+            let white_view = match engine::side_to_move(&request.fens[i]) {
+                shakmaty::Color::White => ply,
+                shakmaty::Color::Black => -ply,
+            };
+            assert_eq!(eval.score, engine::Score::Cp(white_view), "position {i}");
+            assert_eq!(eval.depth, 10);
         }
         assert!(progress.evals[0].classification.is_none());
         assert!(
@@ -994,18 +914,219 @@ mod tests {
         assert!(progress.game_accuracy.iter().all(Option::is_some));
     }
 
+    const FOUR_ENGINES: engine::EngineLayout = engine::EngineLayout {
+        engines: 4,
+        threads_each: 1,
+        hash_each_mb: 16,
+    };
+
+    /// 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5 Qd4, depth 10.
+    fn ruy_lopez_request() -> AnalyseRequest {
+        let moves = [
+            "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "f3e5", "d8d4",
+        ];
+        let mut fens = vec![crate::golden::START_FEN.to_string()];
+        for uci in moves {
+            let next = play::apply_move(fens.last().unwrap(), uci, &[]).unwrap();
+            fens.push(next.played.fen_after);
+        }
+        AnalyseRequest {
+            fens,
+            moves: moves.iter().map(|m| m.to_string()).collect(),
+            depth: Some(10),
+            profile: engine::Profile::Balanced,
+        }
+    }
+
+    #[test]
+    fn an_engine_crash_mid_game_stops_the_whole_run() {
+        let mut request = ruy_lopez_request();
+        // The fake engine crashes on a position whose halfmove clock is 77.
+        let fen = request.fens[6].clone();
+        let mut fields: Vec<&str> = fen.split_whitespace().collect();
+        fields[4] = "77";
+        request.fens[6] = fields.join(" ");
+        let shared = Shared::default();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let fake = crate::golden::fake_engine();
+        let err = run_analysis(&shared, &request, &fake, FOUR_ENGINES, &cancel).unwrap_err();
+        assert_eq!(err.to_string(), "engine closed its output");
+        assert!(
+            cancel.load(Ordering::Relaxed),
+            "the other engines are told to stop"
+        );
+        // Positions before the crash may be shown; never one past a gap.
+        assert!(lock(&shared).evals.len() <= 6);
+    }
+
     #[test]
     fn cancelled_analysis_reports_cancelled() {
         let request = AnalyseRequest {
-            fens: vec!["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1".to_string()],
+            fens: vec![crate::golden::START_FEN.to_string()],
             moves: vec![],
             depth: Some(30),
             profile: engine::Profile::Balanced,
         };
         let shared = Shared::default();
         let cancel = Arc::new(AtomicBool::new(true));
-        let err = run_analysis(&shared, &request, &cancel).unwrap_err();
+        let err = run_analysis(
+            &shared,
+            &request,
+            "stockfish",
+            layout_for(&request),
+            &cancel,
+        )
+        .unwrap_err();
         assert_eq!(err.to_string(), "cancelled");
         assert!(lock(&shared).evals.is_empty());
+    }
+
+    /// Every rule of `validate`, with its exact message.
+    #[test]
+    fn analysis_requests_are_checked_rule_by_rule() {
+        let start = crate::golden::START_FEN.to_string();
+        let after = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1".to_string();
+        let ask = |fens: Vec<String>, moves: &[&str], depth: Option<u32>| {
+            validate(&AnalyseRequest {
+                fens,
+                moves: moves.iter().map(|m| m.to_string()).collect(),
+                depth,
+                profile: engine::Profile::default(),
+            })
+        };
+        let good = || vec![start.clone(), after.clone()];
+        assert_eq!(ask(good(), &["e2e4"], None), Ok(()));
+        assert_eq!(ask(good(), &["e2e4"], Some(1)), Ok(()));
+        assert_eq!(ask(good(), &["e2e4"], Some(MAX_DEPTH)), Ok(()));
+        let cases = [
+            (
+                ask(vec![], &[], None),
+                "need 1–600 positions, got 0".to_string(),
+            ),
+            (
+                ask(vec![start.clone(); MAX_POSITIONS + 1], &[], None),
+                "need 1–600 positions, got 601".to_string(),
+            ),
+            (
+                ask(good(), &[], None),
+                "need exactly one move between each pair of positions".to_string(),
+            ),
+            (
+                ask(good(), &["e2e4"], Some(0)),
+                "depth must be 1–40".to_string(),
+            ),
+            (
+                ask(good(), &["e2e4"], Some(MAX_DEPTH + 1)),
+                "depth must be 1–40".to_string(),
+            ),
+            (
+                ask(good(), &["d2d4"], None),
+                "move d2d4 does not lead to position 1".to_string(),
+            ),
+            (
+                ask(good(), &["e2e5"], None),
+                "illegal move: e2e5".to_string(),
+            ),
+        ];
+        for (got, message) in cases {
+            assert_eq!(got, Err(message));
+        }
+    }
+
+    #[test]
+    fn analyse_endpoint_refuses_a_bad_request_before_any_engine() {
+        let body = r#"{"fens": [], "moves": []}"#;
+        let (status, text) = post("/api/analyse", body);
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(text, "need 1–600 positions, got 0");
+    }
+
+    #[test]
+    fn every_fen_is_checked_before_any_engine_starts() {
+        let start = crate::golden::START_FEN;
+        let after = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+        let request = |second: &str| AnalyseRequest {
+            fens: vec![start.into(), second.into()],
+            moves: vec!["e2e4".into()],
+            depth: None,
+            profile: engine::Profile::default(),
+        };
+        assert!(validate(&request(after)).is_ok());
+        // Same first four fields, then a smuggled engine command or junk.
+        for bad in [
+            format!("{after}\ngo infinite"),
+            format!("{} - 0 1 junk", &after[..after.len() - 6]),
+        ] {
+            assert!(validate(&request(&bad)).is_err(), "{bad:?}");
+        }
+    }
+}
+
+/// Exact output frozen in `tests/golden/` (see `golden.rs`).
+#[cfg(test)]
+mod golden_tests {
+    use super::*;
+    use crate::classify::Classification;
+    use crate::golden::{self, FIXTURES, check, pretty};
+
+    /// The whole review of a game (labels, accuracies, openings, best moves)
+    /// from recorded evals, exactly as the page receives it in `/api/progress`.
+    fn review(fens: Vec<String>, moves: Vec<String>, evals: Vec<(PositionEval, u32)>) -> String {
+        let request = AnalyseRequest {
+            fens,
+            moves,
+            depth: None,
+            profile: engine::Profile::default(),
+        };
+        let shared: Shared = Arc::default();
+        let mut review = Review::new(&request.fens, &request.moves, Openings::shared().unwrap());
+        for (eval, depth) in evals {
+            publish(&shared, &mut review, eval, depth);
+        }
+        pretty(&*lock(&shared))
+    }
+
+    #[test]
+    fn golden_review_of_every_fixture() {
+        for name in FIXTURES {
+            let game = golden::fixture_game(name);
+            let out = review(
+                golden::fens(&game),
+                golden::moves(&game),
+                golden::fixture_evals(name),
+            );
+            check(&format!("review_{name}.json"), &out);
+        }
+    }
+
+    /// Every label the app can give must appear somewhere in the golden
+    /// reviews, so no label's rules can change without a golden failing.
+    #[test]
+    fn golden_reviews_cover_every_label() {
+        let mut seen = std::collections::BTreeSet::new();
+        for name in FIXTURES.iter().map(|n| format!("review_{n}.json")) {
+            let text = golden::fixture_text(&format!("../golden/{name}"));
+            let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let mut stack = vec![&value];
+            while let Some(v) = stack.pop() {
+                match v {
+                    serde_json::Value::Object(map) => {
+                        if let Some(serde_json::Value::String(label)) = map.get("classification") {
+                            seen.insert(label.clone());
+                        }
+                        stack.extend(map.values());
+                    }
+                    serde_json::Value::Array(items) => stack.extend(items),
+                    _ => {}
+                }
+            }
+        }
+        let all: std::collections::BTreeSet<String> =
+            Classification::ALL.iter().map(|c| c.name()).collect();
+        let missing: Vec<_> = all.difference(&seen).collect();
+        assert!(
+            missing.is_empty(),
+            "labels never produced by a golden: {missing:?}"
+        );
     }
 }

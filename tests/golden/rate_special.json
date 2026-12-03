@@ -1,0 +1,114 @@
+[
+  {
+    "move": "e2e4",
+    "rating": {
+      "accuracy": 96.16688056074393,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "g8f6",
+    "rating": {
+      "accuracy": 83.40258420972958,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "e4e5",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "d7d5",
+    "rating": {
+      "accuracy": 29.342182250509616,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "e5d6",
+    "rating": {
+      "accuracy": 15.24254273323092,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "e7e6",
+    "rating": {
+      "accuracy": 59.985923738200675,
+      "classification": "miss"
+    }
+  },
+  {
+    "move": "d6c7",
+    "rating": {
+      "accuracy": 96.99302891049341,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "d8d7",
+    "rating": {
+      "accuracy": 16.369136527202873,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "c7b8n",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "a8b8",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "g1f3",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "f8c5",
+    "rating": {
+      "accuracy": 96.84086867939978,
+      "classification": "excellent"
+    }
+  },
+  {
+    "move": "f1e2",
+    "rating": {
+      "accuracy": 97.86702136606212,
+      "classification": "excellent"
+    }
+  },
+  {
+    "move": "e8g8",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "e1g1",
+    "rating": {
+      "accuracy": 99.69784119107591,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "b7b5",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  }
+]

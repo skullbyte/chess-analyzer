@@ -1,0 +1,17 @@
+{
+  "bad_fen": {
+    "error": "the move does not lead from the first position to the second"
+  },
+  "engine_error": {
+    "error": "engine died"
+  },
+  "not_uci": {
+    "error": "the move does not lead from the first position to the second"
+  },
+  "positions_not_adjacent": {
+    "error": "the move does not lead from the first position to the second"
+  },
+  "wrong_move": {
+    "error": "the move does not lead from the first position to the second"
+  }
+}

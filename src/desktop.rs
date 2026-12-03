@@ -42,8 +42,13 @@ async fn answer(app: axum::Router, request: Request<Vec<u8>>) -> Response<Vec<u8
         Err(never) => match never {},
     };
     let (parts, body) = response.into_parts();
-    let bytes = axum::body::to_bytes(body, usize::MAX)
-        .await
-        .unwrap_or_default();
-    Response::from_parts(parts, bytes.to_vec())
+    match axum::body::to_bytes(body, usize::MAX).await {
+        Ok(bytes) => Response::from_parts(parts, bytes.to_vec()),
+        // Never pretend it worked: an empty "200 OK" would hide the failure.
+        Err(err) => {
+            let mut failed = Response::new(err.to_string().into_bytes());
+            *failed.status_mut() = tauri::http::StatusCode::INTERNAL_SERVER_ERROR;
+            failed
+        }
+    }
 }

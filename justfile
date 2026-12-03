@@ -3,7 +3,12 @@ default:
     @just --list
 
 # Run everything; do this before saying "done"
-check: fmt-check lint test
+check: fmt-check lint js-check test
+
+# JavaScript syntax of the page and the browser test
+js-check:
+    node --check static/app.js
+    node --check e2e/browser.mjs
 
 test: test-rs
 lint: lint-rs

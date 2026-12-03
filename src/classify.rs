@@ -9,14 +9,16 @@
 //! Opening names: lichess-org/chess-openings (CC0, public domain).
 
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use serde::Serialize;
-use shakmaty::fen::Fen;
+
 use shakmaty::san::San;
 use shakmaty::uci::UciMove;
-use shakmaty::{Bitboard, Board, CastlingMode, Chess, Color, Move, Position, Role, Square};
+use shakmaty::{Bitboard, Board, Chess, Color, Move, Position, Role, Square};
 
 use crate::engine::Score;
+use crate::game;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -40,6 +42,51 @@ pub enum Classification {
     Forced,
 }
 
+#[cfg(test)]
+impl Classification {
+    /// Every label, for tests that must cover them all.
+    pub const ALL: [Self; 11] = [
+        Self::Brilliant,
+        Self::Critical,
+        Self::Best,
+        Self::Excellent,
+        Self::Okay,
+        Self::Inaccuracy,
+        Self::Mistake,
+        Self::Blunder,
+        Self::Miss,
+        Self::Theory,
+        Self::Forced,
+    ];
+
+    /// The name in JSON and in icon file names ("brilliant").
+    pub fn name(self) -> String {
+        serde_json::to_value(self)
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    /// Won't compile when a label is added, so `ALL` can't fall behind.
+    #[allow(dead_code)]
+    fn all_is_complete(self) {
+        match self {
+            Self::Brilliant
+            | Self::Critical
+            | Self::Best
+            | Self::Excellent
+            | Self::Okay
+            | Self::Inaccuracy
+            | Self::Mistake
+            | Self::Blunder
+            | Self::Miss
+            | Self::Theory
+            | Self::Forced => {}
+        }
+    }
+}
+
 /// What the engine said about one position (White's view).
 #[derive(Debug, Clone)]
 pub struct PositionEval {
@@ -47,6 +94,9 @@ pub struct PositionEval {
     /// Score of the second-best move, if there was one.
     pub second: Option<Score>,
     pub best_move: String,
+    /// The line the engine expects from here (UCI moves, best move first):
+    /// shows a sacrifice that is only cashed in a few moves later.
+    pub pv: Vec<String>,
 }
 
 // ---------- tuning ----------
@@ -91,10 +141,17 @@ const OPENING_FILES: [&str; 5] = [
     include_str!("../data/openings/e.tsv"),
 ];
 
-/// Opening names by board layout (first FEN field).
-pub struct Openings(HashMap<String, String>);
+/// Opening names by board layout and side to move (first two FEN fields).
+pub struct Openings(HashMap<String, &'static str>);
+
+static SHARED_OPENINGS: LazyLock<Result<Openings, String>> = LazyLock::new(Openings::load);
 
 impl Openings {
+    /// The table, built once per program run (building it replays ~3,500 lines).
+    pub fn shared() -> Result<&'static Self, String> {
+        SHARED_OPENINGS.as_ref().map_err(Clone::clone)
+    }
+
     /// Builds the table by playing every opening's moves from the start.
     pub fn load() -> Result<Self, String> {
         let mut map = HashMap::new();
@@ -105,20 +162,21 @@ impl Openings {
                 let layout =
                     layout_after(pgn).ok_or_else(|| format!("illegal opening moves: {line}"))?;
                 // Transpositions: the first (lowest ECO code) name wins.
-                map.entry(layout).or_insert_with(|| name.to_string());
+                map.entry(layout).or_insert(name);
             }
         }
         Ok(Self(map))
     }
 
     pub fn name(&self, fen: &str) -> Option<&str> {
-        let layout = fen.split_whitespace().next()?;
-        self.0.get(layout).map(String::as_str)
+        let mut fields = fen.split_whitespace();
+        let key = format!("{} {}", fields.next()?, fields.next()?);
+        self.0.get(&key).copied()
     }
 }
 
 /// `(name, pgn)` from one TSV line, or `None` if a column is missing or empty.
-fn parse_opening_line(line: &str) -> Option<(&str, &str)> {
+fn parse_opening_line(line: &'static str) -> Option<(&'static str, &'static str)> {
     let mut columns = line.split('\t');
     let (_eco, name, pgn) = (columns.next()?, columns.next()?, columns.next()?);
     let complete = columns.next().is_none() && !name.is_empty() && !pgn.is_empty();
@@ -132,12 +190,17 @@ fn layout_after(pgn: &str) -> Option<String> {
         let mv = token.parse::<San>().ok()?.to_move(&pos).ok()?;
         pos = pos.play(mv).ok()?;
     }
-    Some(pos.board().to_string())
+    Some(format!("{} {}", pos.board(), pos.turn().char()))
 }
 
 // ---------- winning chances and accuracy ----------
 
 /// White's winning chances 0–100 (Lichess curve). `white_to_move` decides "mate in 0".
+/// Lichess's winning-chances curve: evals beyond ±10 pawns count as ±10,
+/// and this is the curve's steepness per centipawn.
+const WIN_CP_CAP: i32 = 1000;
+const WIN_CURVE: f64 = 0.003_682_08;
+
 pub fn win_percent(score: Score, white_to_move: bool) -> f64 {
     match score {
         Score::Mate(0) => {
@@ -155,8 +218,8 @@ pub fn win_percent(score: Score, white_to_move: bool) -> f64 {
             }
         }
         Score::Cp(cp) => {
-            let cp = f64::from(cp.clamp(-1000, 1000));
-            50.0 + 50.0 * (2.0 / (1.0 + (-0.003_682_08 * cp).exp()) - 1.0)
+            let cp = f64::from(cp.clamp(-WIN_CP_CAP, WIN_CP_CAP));
+            50.0 + 50.0 * (2.0 / (1.0 + (-WIN_CURVE * cp).exp()) - 1.0)
         }
     }
 }
@@ -202,17 +265,28 @@ fn std_dev(xs: &[f64]) -> f64 {
     (xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n).sqrt()
 }
 
+/// Lichess's game accuracy: volatility window size (moves) and the limits on
+/// each move's weight.
+const MIN_WINDOW: usize = 2;
+const MAX_WINDOW: usize = 8;
+const MIN_WEIGHT: f64 = 0.5;
+const MAX_WEIGHT: f64 = 12.0;
+
 /// (White, Black) accuracy 0–100. `wins[i]` = White's win % in position `i`
 /// (start position first); `first_mover` played the move from position 0.
 pub fn game_accuracy(wins: &[f64], first_mover: Color) -> (Option<f64>, Option<f64>) {
     if wins.len() < 2 {
         return (None, None);
     }
-    let window = (wins.len() / 10).clamp(2, 8).min(wins.len());
+    let window = (wins.len() / 10)
+        .clamp(MIN_WINDOW, MAX_WINDOW)
+        .min(wins.len());
     // One window per move: repeat the first window so early moves get one too.
     let mut windows: Vec<&[f64]> = vec![&wins[..window]; window.saturating_sub(2)];
     windows.extend(wins.windows(window));
-    let weights = windows.iter().map(|w| std_dev(w).clamp(0.5, 12.0));
+    let weights = windows
+        .iter()
+        .map(|w| std_dev(w).clamp(MIN_WEIGHT, MAX_WEIGHT));
 
     // (accuracy, weight) per side: index 0 = White, 1 = Black.
     let mut sides: [Vec<(f64, f64)>; 2] = [Vec::new(), Vec::new()];
@@ -361,17 +435,78 @@ fn sacrificed(cur: &Chess, played: &Move) -> i32 {
         + played
             .promotion()
             .map_or(0, |role| value(role) - value(Role::Pawn));
-    let best_grab = cur
-        .legal_moves()
+    best_grab(cur).map_or(0, |(gain, _)| gain.max(0)) - won
+}
+
+/// The opponent's best capture in `cur` by static exchange: (gain, square).
+fn best_grab(cur: &Chess) -> Option<(i32, Square)> {
+    cur.legal_moves()
         .iter()
         .filter_map(|mv| {
             let captured = mv.capture()?;
-            Some(exchange_gain(cur.board(), mv.from()?, mv.to(), captured))
+            Some((
+                exchange_gain(cur.board(), mv.from()?, mv.to(), captured),
+                mv.to(),
+            ))
         })
-        .max()
-        .unwrap_or(0)
-        .max(0);
-    best_grab - won
+        .max_by_key(|&(gain, _)| gain)
+}
+
+/// What the move gives away. If the engine's line takes the offered piece,
+/// what that line really costs decides (a piece taken and won straight back
+/// is no sacrifice); if it declines (taking would lose), what was offered
+/// counts; with no usable line, the larger of the two.
+fn sacrifice(prev: &Chess, cur: &Chess, played: &Move, pv: &[String]) -> i32 {
+    let offered = sacrificed(cur, played);
+    let realized = realized_sacrifice(prev, cur, pv);
+    let target = best_grab(cur).map(|(_, square)| square);
+    let taken = pv
+        .first()
+        .and_then(|uci| uci.parse::<UciMove>().ok()?.to_move(cur).ok())
+        .is_some_and(|reply| reply.is_capture() && Some(reply.to()) == target);
+    match realized {
+        Some(real) if taken => real,
+        real => offered.max(real.unwrap_or(0)),
+    }
+}
+
+/// Plies of the engine's expected line read for a sacrifice: the opponent's
+/// reply and our answer.
+const SACRIFICE_PLIES: usize = 2;
+
+/// The mover's material lead on `board`: (everything, pieces only).
+fn material_lead(board: &Board, mover: Color) -> (i32, i32) {
+    let mut lead = (0, 0);
+    for (_, piece) in board {
+        let worth = if piece.color == mover { 1 } else { -1 } * value(piece.role);
+        lead.0 += worth;
+        if piece.role != Role::Pawn {
+            lead.1 += worth;
+        }
+    }
+    lead
+}
+
+/// Piece material the mover is down after the opponent's reply and our
+/// answer along the engine's expected line (`pv`, from `cur`, the position
+/// after the move; `prev` is before it). `None`: the line is too short or
+/// broken to tell.
+///
+/// What the static check can't see: a defender that can't recapture, or a
+/// piece won straight back (then it was a trade, not a sacrifice). Material
+/// won back later doesn't undo it: like chess.com, a pseudo-sacrifice (Bxf7+
+/// Kxf7 Ng5+ and the material returns) counts. Pawns alone are no *piece*
+/// sacrifice: the deficit is the smaller of all material and pieces only.
+fn realized_sacrifice(prev: &Chess, cur: &Chess, pv: &[String]) -> Option<i32> {
+    let mover = prev.turn();
+    let start = material_lead(prev.board(), mover);
+    let mut pos = cur.clone();
+    for uci in pv.get(..SACRIFICE_PLIES)? {
+        let mv = uci.parse::<UciMove>().ok()?.to_move(&pos).ok()?;
+        pos.play_unchecked(mv);
+    }
+    let now = material_lead(pos.board(), mover);
+    Some((start.0 - now.0).min(start.1 - now.1).max(0))
 }
 
 /// The cheapest piece of `side` attacking `target` (only pieces in `occupied`).
@@ -400,8 +535,7 @@ fn wins_or_trades_material(prev: &Chess, played: &Move) -> bool {
 // ---------- the classifier ----------
 
 fn parse_fen(fen: &str) -> Option<Chess> {
-    let fen: Fen = fen.parse().ok()?;
-    fen.into_position(CastlingMode::Standard).ok()
+    game::parse_fen(fen).ok()
 }
 
 /// Classifies the move `played_uci` that turned `fen_before` into `fen_after`.
@@ -420,7 +554,10 @@ pub fn classify(
     let prev = parse_fen(fen_before)?;
     let cur = parse_fen(fen_after)?;
     let played = played_uci.parse::<UciMove>().ok()?.to_move(&prev).ok()?;
-    if prev.clone().play(played).ok()?.board() != cur.board() {
+    // `played` is legal in `prev` (to_move checked it), so no second check.
+    let mut next = prev.clone();
+    next.play_unchecked(played);
+    if next.board() != cur.board() {
         return None;
     }
     if prev.legal_moves().len() == 1 {
@@ -435,7 +572,8 @@ pub fn classify(
     let mover = prev.turn();
     let engine_move = played_uci == before.best_move;
     let verdict = judge(before.score, after.score, mover, engine_move);
-    if !engine_move && missed(earlier, before.score, after.score, mover) {
+    // A Blunder stays a Blunder even right after a gift (decided 2026-12-03).
+    if !engine_move && verdict != Blunder && missed(earlier, before.score, after.score, mover) {
         return Some(Miss);
     }
     if verdict != Best && verdict != Excellent {
@@ -446,7 +584,7 @@ pub fn classify(
     let forces_mate = mate_for(after.score, mover).is_some_and(|n| n > 0);
     let brilliant = (win_before < ALREADY_WINNING || engine_move || forces_mate)
         && win_after >= BRILLIANT_MIN_RESULT
-        && sacrificed(&cur, &played) >= BRILLIANT_MIN_SACRIFICE;
+        && sacrifice(&prev, &cur, &played, &after.pv) >= BRILLIANT_MIN_SACRIFICE;
     if brilliant {
         return Some(Brilliant);
     }
@@ -466,16 +604,18 @@ mod tests {
     use super::*;
     use Classification::*;
     use shakmaty::EnPassantMode;
+    use shakmaty::fen::Fen;
 
     const W: Color = Color::White;
     const B: Color = Color::Black;
-    const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const START: &str = crate::golden::START_FEN;
 
     fn eval(score: Score, best: &str) -> PositionEval {
         PositionEval {
             score,
             second: None,
             best_move: best.to_string(),
+            pv: Vec::new(),
         }
     }
 
@@ -484,6 +624,7 @@ mod tests {
             score,
             second: Some(second),
             best_move: best.to_string(),
+            pv: Vec::new(),
         }
     }
 
@@ -524,7 +665,7 @@ mod tests {
     /// Centipawns (rounded up) at which the mover's winning chance reaches `win`.
     fn cp_for_win(win: f64) -> i32 {
         let y = win / 50.0;
-        (-(2.0 / y - 1.0).ln() / 0.00368208).ceil() as i32
+        (-(2.0 / y - 1.0).ln() / WIN_CURVE).ceil() as i32
     }
 
     fn close(a: f64, b: f64) -> bool {
@@ -558,11 +699,11 @@ mod tests {
     fn layout_after_plays_san_and_skips_move_numbers() {
         assert_eq!(
             layout_after("1. e4").as_deref(),
-            Some("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR")
+            Some("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b")
         );
         assert_eq!(
             layout_after("1. e4 e5 2. Nf3").as_deref(),
-            Some("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R")
+            Some("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b")
         );
         // Castling and checks in SAN.
         assert!(layout_after("1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O").is_some());
@@ -578,17 +719,24 @@ mod tests {
 
     #[test]
     fn every_bundled_opening_loads() {
-        let openings = Openings::load().unwrap();
-        assert!(
-            openings.0.len() > 3000,
-            "only {} openings",
-            openings.0.len()
-        );
+        let openings = Openings::shared().unwrap();
+        let lines: usize = OPENING_FILES
+            .iter()
+            .map(|file| {
+                file.lines()
+                    .skip(1)
+                    .filter(|l| !l.trim().is_empty())
+                    .count()
+            })
+            .sum();
+        assert_eq!(lines, 3865);
+        // One line reaches an earlier line's position by transposition.
+        assert_eq!(openings.0.len(), 3864);
     }
 
     #[test]
     fn known_openings_have_their_lichess_names() {
-        let o = Openings::load().unwrap();
+        let o = Openings::shared().unwrap();
         let named = |moves: &[&str]| {
             let mut fen = START.to_string();
             for m in moves {
@@ -613,8 +761,8 @@ mod tests {
     }
 
     #[test]
-    fn opening_lookup_ignores_everything_after_the_board() {
-        let o = Openings::load().unwrap();
+    fn opening_lookup_ignores_castling_en_passant_and_clocks() {
+        let o = Openings::shared().unwrap();
         let layout = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR";
         assert_eq!(
             o.name(&format!("{layout} b KQkq - 0 1")),
@@ -624,12 +772,13 @@ mod tests {
             o.name(&format!("{layout} b - - 7 30")),
             Some("King's Pawn Game")
         );
-        assert_eq!(o.name(layout), Some("King's Pawn Game"));
+        // A board without a side to move can't be matched.
+        assert_eq!(o.name(layout), None);
     }
 
     #[test]
     fn start_position_and_garbage_have_no_opening_name() {
-        let o = Openings::load().unwrap();
+        let o = Openings::shared().unwrap();
         assert_eq!(o.name(START), None);
         assert_eq!(o.name(""), None);
         assert_eq!(o.name("   "), None);
@@ -841,8 +990,10 @@ mod tests {
 
     #[test]
     fn classify_marks_an_unpunished_gift_as_miss() {
+        // +4 → +2: a Mistake-sized loss right after a gift (+4 → +0.5 would
+        // be a Blunder, which stays a Blunder).
         let before = eval(Score::Cp(400), "d2d4");
-        let after_eval = eval(Score::Cp(50), "e7e5");
+        let after_eval = eval(Score::Cp(200), "e7e5");
         let class = classify_after(START, "e2e4", &before, &after_eval, Some(Score::Cp(0)));
         assert_eq!(class, Miss);
         // The engine's own move is never a Miss.
@@ -964,7 +1115,7 @@ mod tests {
             &e,
             &e,
             None,
-            &Openings::load().unwrap(),
+            Openings::shared().unwrap(),
         );
         assert_eq!(class, Some(Theory));
     }
@@ -1113,6 +1264,184 @@ mod tests {
         assert_eq!(run(fen, "e7e8q", &e, &e), Best);
     }
 
+    // ----- sacrifices the engine's line shows (realized_sacrifice) -----
+
+    /// What `uci` from `fen` sacrifices along `pv` (the line after the move).
+    fn realized(fen: &str, uci: &str, pv: &[&str]) -> Option<i32> {
+        let prev = parse_fen(fen).unwrap();
+        let mv = uci.parse::<UciMove>().unwrap().to_move(&prev).unwrap();
+        let cur = prev.clone().play(mv).unwrap();
+        let pv: Vec<String> = pv.iter().map(|m| m.to_string()).collect();
+        realized_sacrifice(&prev, &cur, &pv)
+    }
+
+    /// White's knight on c3 is taken; White checks first, then takes back.
+    const IN_BETWEEN: &str = "6k1/5pp1/7p/8/1b6/2N5/1P5P/3Q2K1 w - - 0 1";
+    /// White's d5 bishop looks defended by e4, but that pawn is pinned.
+    const PINNED_DEFENDER: &str = "4r1k1/5ppp/5n2/3B4/4P3/8/P4PPP/4K3 w - - 0 1";
+
+    #[test]
+    fn a_piece_given_after_the_first_exchange_counts() {
+        // Greek gift: Bxh7+ Kxh7 Ng5+, a bishop for a pawn.
+        let pv = ["g8h7", "f3g5", "h7g8", "d1h5"];
+        assert_eq!(realized(GREEK_GIFT, "d3h7", &pv), Some(200));
+        // A knight left to a rook.
+        let pv = ["a8a2", "g2f3", "a2a1", "f3e4"];
+        assert_eq!(
+            realized("r5k1/8/8/8/8/8/N7/7K w - - 0 1", "h1g2", &pv),
+            Some(300)
+        );
+    }
+
+    #[test]
+    fn a_sacrifice_that_ends_in_mate_counts_at_once() {
+        // Opera Game, 16. Qb8+ Nxb8 17. Rd8#: the whole queen (b8 was empty).
+        let game = crate::golden::fixture_game("opera");
+        let ply = game.plies.iter().find(|p| p.san == "Qb8+").unwrap();
+        assert_eq!(
+            realized(&ply.fen_before, &ply.uci, &["d7b8", "d1d8"]),
+            Some(900)
+        );
+    }
+
+    #[test]
+    fn a_piece_the_defender_cannot_take_back_counts() {
+        // Nxd5 can't be answered by exd5 (pinned): the bishop is really gone.
+        let pv = ["f6d5", "e1d2", "d5f6", "d2e3"];
+        assert_eq!(realized(PINNED_DEFENDER, "a2a3", &pv), Some(300));
+    }
+
+    #[test]
+    fn a_piece_taken_back_at_once_was_a_trade() {
+        let pv = ["b4c3", "b2c3", "g8h7", "d1d3"];
+        assert_eq!(realized(IN_BETWEEN, "h2h3", &pv), Some(0));
+    }
+
+    #[test]
+    fn material_won_back_later_still_counts_as_given() {
+        // Like chess.com's pseudo-sacrifices: Bxc3 Qd8+ (a check first) Kh7
+        // bxc3 gets the knight back, but only after the first exchange.
+        let pv = ["b4c3", "d1d8", "g8h7", "b2c3"];
+        assert_eq!(realized(IN_BETWEEN, "h2h3", &pv), Some(300));
+    }
+
+    #[test]
+    fn pawns_alone_are_no_piece_sacrifice() {
+        // Two pawns given (200 in material) but no piece.
+        let pv = ["a8a2", "h1g1", "a2b2", "g1h1"];
+        assert_eq!(
+            realized("r5k1/8/8/8/8/8/PP6/6K1 w - - 0 1", "g1h1", &pv),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn a_later_sacrifice_belongs_to_the_later_move() {
+        // A quiet move, then Bxh7+ at ply two: not this move's sacrifice.
+        let pv = ["a7a6", "d3h7", "g8h7", "f3g5"];
+        assert_eq!(realized(GREEK_GIFT, "a2a3", &pv), Some(0));
+    }
+
+    #[test]
+    fn a_line_too_short_or_broken_is_unknown() {
+        assert_eq!(realized(GREEK_GIFT, "d3h7", &["g8h7"]), None);
+        assert_eq!(realized(GREEK_GIFT, "d3h7", &[]), None);
+        // f3g6 is no knight move: the line stops there.
+        assert_eq!(
+            realized(GREEK_GIFT, "d3h7", &["g8h7", "f3g6", "h7g8", "d1h5"]),
+            None
+        );
+        assert_eq!(realized(GREEK_GIFT, "d3h7", &["g8h7", "nonsense"]), None);
+    }
+
+    #[test]
+    fn only_the_first_two_plies_are_read() {
+        // Material given back at ply 3 doesn't undo the sacrifice.
+        let pv = ["a8a2", "g2f3", "a2a1", "f3e4", "a1a2", "e4d3"];
+        assert_eq!(
+            realized("r5k1/8/8/8/8/8/N7/7K w - - 0 1", "h1g2", &pv),
+            Some(300)
+        );
+        // Material lost only at ply 3 isn't counted either.
+        let pv = ["g8h8", "g2f3", "a8a2", "f3e3"];
+        assert_eq!(
+            realized("r5k1/8/8/8/8/8/N7/7K w - - 0 1", "h1g2", &pv),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn sacrifices_count_the_same_for_black() {
+        // The knight example, colours swapped.
+        let pv = ["a1a7", "g7f6", "a7a8", "f6e5"];
+        assert_eq!(
+            realized("7k/n7/8/8/8/8/8/R5K1 b - - 0 1", "h8g7", &pv),
+            Some(300)
+        );
+    }
+
+    // ----- classify: sacrifices only the engine's line shows -----
+
+    #[test]
+    fn a_sacrifice_only_the_engines_line_shows_is_brilliant() {
+        let mut after_eval = eval(Score::Cp(150), "f6d5");
+        after_eval.pv = ["f6d5", "e1d2", "d5f6", "d2e3"].map(String::from).to_vec();
+        let before = eval(Score::Cp(150), "a2a3");
+        assert_eq!(
+            run(PINNED_DEFENDER, "a2a3", &before, &after_eval),
+            Brilliant
+        );
+        // Without the line, the static check alone sees no sacrifice.
+        let plain = eval(Score::Cp(150), "f6d5");
+        assert_eq!(run(PINNED_DEFENDER, "a2a3", &before, &plain), Best);
+    }
+
+    /// The engine's line after a move, as a `PositionEval`.
+    fn with_line(score: Score, pv: &[&str]) -> PositionEval {
+        let mut e = eval(score, pv.first().copied().unwrap_or(""));
+        e.pv = pv.iter().map(|m| m.to_string()).collect();
+        e
+    }
+
+    /// A real game (Lichess, 2026): 17. c4 leaves the queen on c7 to the rook,
+    /// but attacks Black's queen: Rxc7 cxb5 is just a queen trade.
+    const QUEEN_TRADE: &str = "5b1r/2Qr1k1p/p2p1pp1/1q6/8/2P5/PPP2PPP/R1B2RK1 w - - 1 17";
+
+    #[test]
+    fn a_piece_taken_and_won_straight_back_is_no_sacrifice() {
+        let prev = parse_fen(QUEEN_TRADE).unwrap();
+        let mv = "c3c4".parse::<UciMove>().unwrap().to_move(&prev).unwrap();
+        let cur = prev.clone().play(mv).unwrap();
+        assert_eq!(sacrificed(&cur, &mv), 900); // one move ahead it looks like a queen
+        let before = eval2(Score::Cp(150), Score::Cp(-200), "c3c4");
+        let after_eval = with_line(Score::Cp(150), &["d7c7", "c4b5", "a6b5", "c2c3"]);
+        assert_eq!(run(QUEEN_TRADE, "c3c4", &before, &after_eval), Critical);
+    }
+
+    #[test]
+    fn an_offer_the_opponent_declines_still_counts() {
+        // Bxh7+ Kh8: the bishop isn't taken, because taking it loses.
+        let before = eval(Score::Cp(150), "d3h7");
+        let after_eval = with_line(Score::Cp(150), &["g8h8", "f3g5", "g7g6", "d1g4"]);
+        assert_eq!(run(GREEK_GIFT, "d3h7", &before, &after_eval), Brilliant);
+    }
+
+    #[test]
+    fn a_taken_offer_with_too_short_a_line_falls_back_to_the_offer() {
+        let before = eval(Score::Cp(150), "d3h7");
+        let after_eval = with_line(Score::Cp(150), &["g8h7"]);
+        assert_eq!(run(GREEK_GIFT, "d3h7", &before, &after_eval), Brilliant);
+    }
+
+    #[test]
+    fn giving_up_pawns_is_never_brilliant() {
+        let mut after_eval = eval(Score::Cp(150), "a8a2");
+        after_eval.pv = ["a8a2", "h1g1", "a2b2", "g1h1"].map(String::from).to_vec();
+        let before = eval(Score::Cp(150), "g1h1");
+        let fen = "r5k1/8/8/8/8/8/PP6/6K1 w - - 0 1";
+        assert_eq!(run(fen, "g1h1", &before, &after_eval), Best);
+    }
+
     #[test]
     fn sacrificed_counts_what_the_move_won() {
         let pos = |fen: &str, uci: &str| {
@@ -1172,6 +1501,16 @@ mod tests {
     }
 
     #[test]
+    fn an_even_trade_is_never_critical() {
+        // Bxc6 bxc6 nets nothing (exchange gain exactly 0): a natural recapture
+        // race, not a hard-to-find only move, however big the gap.
+        let fen = "4k3/1p6/2n5/1B6/8/8/8/4K3 w - - 0 1";
+        let before = eval2(Score::Cp(0), Score::Cp(-300), "b5c6");
+        let after_eval = eval(Score::Cp(0), "b7c6");
+        assert_eq!(run(fen, "b5c6", &before, &after_eval), Best);
+    }
+
+    #[test]
     fn critical_works_for_black() {
         let fen = "4k3/4p3/8/8/8/8/8/4K3 b - - 0 1";
         let before = eval2(Score::Cp(0), Score::Cp(300), "e7e6");
@@ -1184,5 +1523,589 @@ mod tests {
         let before = eval2(Score::Cp(150), Score::Cp(-200), "d3h7");
         let after_eval = eval(Score::Cp(150), "g8h7");
         assert_eq!(run(GREEK_GIFT, "d3h7", &before, &after_eval), Brilliant);
+    }
+
+    // ---------- decisions of 2026-12-03 ----------
+
+    const QUIET_BEFORE: &str = "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1";
+    const QUIET_AFTER: &str = "4k3/8/8/8/8/4P3/8/4K3 b - - 0 1";
+
+    fn quiet(before: i32, after: i32, earlier: i32) -> Option<Classification> {
+        classify(
+            QUIET_BEFORE,
+            QUIET_AFTER,
+            "e2e3",
+            &eval(Score::Cp(before), "a1a2"),
+            &eval(Score::Cp(after), "e1d1"),
+            Some(Score::Cp(earlier)),
+            Openings::shared().unwrap(),
+        )
+    }
+
+    #[test]
+    fn a_blunder_after_a_gift_stays_a_blunder() {
+        // The opponent handed over a big chance (-3 → +3), then this move
+        // throws away six pawns: that is a Blunder first of all.
+        assert_eq!(quiet(300, -300, -300), Some(Blunder));
+        // Giving back only part of the gift is still a Miss.
+        assert_eq!(quiet(300, 150, -300), Some(Miss));
+    }
+
+    #[test]
+    fn book_needs_the_same_side_to_move() {
+        let book = Openings::shared().unwrap();
+        let after_e4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+        assert_eq!(book.name(after_e4), Some("King's Pawn Game"));
+        // Same board, but White to move: not a position from the book.
+        let wrong_turn = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1";
+        assert_eq!(book.name(wrong_turn), None);
+    }
+}
+
+/// Sweeps that pin every tuning limit to the centipawn: each line lists the
+/// label for every eval step, merged into runs ("best 0..5 excellent 6..21").
+/// Moving any limit moves a run border, so the golden fails.
+#[cfg(test)]
+mod golden_tests {
+    use super::*;
+    use crate::golden::check;
+    use Score::{Cp, Mate};
+
+    /// A quiet pawn move for each side, far from any opening book.
+    const WHITE_QUIET: (&str, &str, &str) = (
+        "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+        "4k3/8/8/8/8/4P3/8/4K3 b - - 0 1",
+        "e2e3",
+    );
+    const BLACK_QUIET: (&str, &str, &str) = (
+        "4k3/4p3/8/8/8/8/8/4K3 b - - 0 1",
+        "4k3/8/4p3/8/8/8/8/4K3 w - - 0 2",
+        "e7e6",
+    );
+    /// Opera Game 13. Rxd7: a real rook sacrifice.
+    const ROOK_SAC: (&str, &str, &str) = (
+        "3rkb1r/p2nqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR3R w k - 3 13",
+        "3rkb1r/p2Rqppp/5n2/1B2p1B1/4P3/1Q6/PPP2PPP/2K4R b k - 0 13",
+        "d1d7",
+    );
+
+    fn eval(score: Score, second: Option<Score>, best: &str) -> PositionEval {
+        PositionEval {
+            score,
+            second,
+            best_move: best.to_string(),
+            pv: Vec::new(),
+        }
+    }
+
+    fn label(c: Option<Classification>) -> String {
+        c.map_or("none".into(), |c| format!("{c:?}").to_lowercase())
+    }
+
+    /// "a 0..5 b 6..9": consecutive x with the same label merged.
+    fn runs(items: impl IntoIterator<Item = (i32, String)>) -> String {
+        let mut out: Vec<(String, i32, i32)> = Vec::new();
+        for (x, l) in items {
+            match out.last_mut() {
+                Some((last, _, end)) if *last == l => *end = x,
+                _ => out.push((l, x, x)),
+            }
+        }
+        out.iter()
+            .map(|(l, a, b)| format!("{l} {a}..{b}"))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// White's point of view: positive loss = worse for the mover.
+    fn worse(base: i32, loss: i32, mover: Color) -> i32 {
+        if mover == Color::White {
+            base - loss
+        } else {
+            base + loss
+        }
+    }
+
+    #[test]
+    fn golden_label_borders() {
+        let openings = Openings::shared().unwrap();
+        let parts = [
+            loss_borders(openings),
+            miss_borders(openings),
+            critical_borders(openings),
+            sacrifice_borders(openings),
+            sacrifice_no_loss_borders(openings),
+            miss_gift_borders(openings),
+            mate_borders(openings),
+            mate_pair_borders(openings),
+        ];
+        check("classify_borders.txt", &parts.concat());
+    }
+
+    /// Loss sweeps: engine's move or not, for both sides, from many evals.
+    fn loss_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for (side, (fb, fa, uci), mover) in [
+            ("white", WHITE_QUIET, Color::White),
+            ("black", BLACK_QUIET, Color::Black),
+        ] {
+            for engine_move in [true, false] {
+                let best = if engine_move { uci } else { "a1a2" };
+                for base in [-900, -500, -200, -50, 0, 50, 200, 500, 900] {
+                    let base = if mover == Color::White { base } else { -base };
+                    let line = runs((0..=900).map(|loss| {
+                        let after = eval(Cp(worse(base, loss, mover)), None, "e1d1");
+                        let before = eval(Cp(base), None, best);
+                        let c = classify(fb, fa, uci, &before, &after, None, openings);
+                        (loss, label(c))
+                    }));
+                    out += &format!("loss {side} engine={engine_move} base={base}: {line}\n");
+                }
+            }
+        }
+        out
+    }
+
+    /// Miss: an earlier eval (before the opponent's move) that was better.
+    fn miss_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for earlier in [
+            None,
+            Some(-300),
+            Some(0),
+            Some(150),
+            Some(300),
+            Some(600),
+            Some(1200),
+        ] {
+            for base in [-200, 0, 100, 300, 600, 1200] {
+                let line = runs((0..=900).map(|loss| {
+                    let before = eval(Cp(base), None, "a1a2");
+                    let after = eval(Cp(base - loss), None, "e1d1");
+                    let (fb, fa, uci) = WHITE_QUIET;
+                    let c = classify(fb, fa, uci, &before, &after, earlier.map(Cp), openings);
+                    (loss, label(c))
+                }));
+                out += &format!("miss earlier={earlier:?} base={base}: {line}\n");
+            }
+        }
+        out
+    }
+
+    /// Only move (Critical): how far below the best the second line is.
+    fn critical_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for base in [-600, -300, 0, 100, 300, 600, 900] {
+            let line = runs((0..=1200).map(|gap| {
+                let (fb, fa, uci) = WHITE_QUIET;
+                let before = eval(Cp(base), Some(Cp(base - gap)), uci);
+                let after = eval(Cp(base), None, "e1d1");
+                (
+                    gap,
+                    label(classify(fb, fa, uci, &before, &after, None, openings)),
+                )
+            }));
+            out += &format!("critical base={base}: {line}\n");
+        }
+        out
+    }
+
+    /// Brilliant: a real sacrifice, from many evals.
+    fn sacrifice_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for engine_move in [true, false] {
+            let (fb, fa, uci) = ROOK_SAC;
+            let best = if engine_move { uci } else { "b3b7" };
+            for base in [-300, 0, 200, 400, 700, 1000, 1500, 3000] {
+                let line = runs((0..=900).map(|loss| {
+                    let before = eval(Cp(base), None, best);
+                    let after = eval(Cp(base - loss), None, "d8d7");
+                    (
+                        loss,
+                        label(classify(fb, fa, uci, &before, &after, None, openings)),
+                    )
+                }));
+                out += &format!("sacrifice engine={engine_move} base={base}: {line}\n");
+            }
+        }
+        out
+    }
+
+    /// Brilliant needs "not already winning" unless it's the engine's move:
+    /// sweep the eval before the sacrifice.
+    fn sacrifice_no_loss_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for engine_move in [true, false] {
+            let (fb, fa, uci) = ROOK_SAC;
+            let best = if engine_move { uci } else { "b3b7" };
+            let line = runs((-500..=2500).map(|base| {
+                let before = eval(Cp(base), None, best);
+                let after = eval(Cp(base), None, "d8d7");
+                (
+                    base,
+                    label(classify(fb, fa, uci, &before, &after, None, openings)),
+                )
+            }));
+            out += &format!("sacrifice no-loss engine={engine_move}: {line}\n");
+        }
+        out
+    }
+
+    /// Miss: sweep how good the position was before the opponent's move.
+    /// The Miss gift limit, to a hundredth of a percent: every whole-centipawn
+    /// pair whose gift lands just above or just below it.
+    #[test]
+    fn miss_gift_border_is_exact() {
+        let openings = Openings::shared().unwrap();
+        let (fb, fa, uci) = WHITE_QUIET;
+        let (mut above, mut below) = (0, 0);
+        for base in -400..=400 {
+            for drop in 1..=1200 {
+                let earlier = base - drop;
+                let gift = mover_win(Cp(base), Color::White, Color::White)
+                    - mover_win(Cp(earlier), Color::White, Color::Black);
+                let near_above = (20.0..20.005).contains(&gift);
+                let near_below = (19.995..20.0).contains(&gift);
+                if !near_above && !near_below {
+                    continue;
+                }
+                // Gives back a mistake's worth: Miss only if the gift counts.
+                let before = eval(Cp(base), None, "a1a2");
+                let after = eval(Cp(base - 150), None, "e1d1");
+                let c = classify(fb, fa, uci, &before, &after, Some(Cp(earlier)), openings);
+                let label = c;
+                if near_above {
+                    above += 1;
+                    assert_eq!(
+                        label,
+                        Some(Classification::Miss),
+                        "gift {gift} base {base} earlier {earlier}"
+                    );
+                } else {
+                    below += 1;
+                    assert_ne!(
+                        label,
+                        Some(Classification::Miss),
+                        "gift {gift} base {base} earlier {earlier}"
+                    );
+                }
+            }
+        }
+        assert!(
+            above > 0 && below > 0,
+            "no pairs near the limit: {above} / {below}"
+        );
+    }
+
+    fn miss_gift_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for (side, (fb, fa, uci), mover) in [
+            ("white", WHITE_QUIET, Color::White),
+            ("black", BLACK_QUIET, Color::Black),
+        ] {
+            for base in [-300, 0, 300, 800] {
+                for loss in [0, 30, 60, 100, 250, 600] {
+                    let base = if mover == Color::White { base } else { -base };
+                    let line = runs((0..=2000).map(|gift| {
+                        let earlier = worse(base, gift, mover);
+                        let before = eval(Cp(base), None, "a1a2");
+                        let after = eval(Cp(worse(base, loss, mover)), None, "e1d1");
+                        let c = classify(fb, fa, uci, &before, &after, Some(Cp(earlier)), openings);
+                        (gift, label(c))
+                    }));
+                    out += &format!("miss gift {side} base={base} loss={loss}: {line}\n");
+                }
+            }
+        }
+        out
+    }
+
+    /// A forced mate kept, delayed or let go, for both sides.
+    fn mate_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        for (side, (fb, fa, uci), sign) in [("white", WHITE_QUIET, 1), ("black", BLACK_QUIET, -1)] {
+            for engine_move in [true, false] {
+                let best = if engine_move { uci } else { "a1a2" };
+                for b in 1..=10 {
+                    let before = eval(Mate(sign * b), None, best);
+                    let kept = runs((1..=30).map(|a| {
+                        let after = eval(Mate(sign * a), None, "e1d1");
+                        (
+                            a,
+                            label(classify(fb, fa, uci, &before, &after, None, openings)),
+                        )
+                    }));
+                    let let_go = runs((-3000..=3000).map(|cp| {
+                        let after = eval(Cp(sign * cp), None, "e1d1");
+                        (
+                            cp,
+                            label(classify(fb, fa, uci, &before, &after, None, openings)),
+                        )
+                    }));
+                    let mated = runs((1..=10).map(|a| {
+                        let after = eval(Mate(-sign * a), None, "e1d1");
+                        (
+                            a,
+                            label(classify(fb, fa, uci, &before, &after, None, openings)),
+                        )
+                    }));
+                    out += &format!(
+                        "mate {side} engine={engine_move} in {b}: kept[{kept}] let_go[{let_go}] now_mated[{mated}]\n"
+                    );
+                }
+            }
+        }
+        out
+    }
+
+    /// Mates: every pair of mate / cp evals around a move.
+    fn mate_pair_borders(openings: &Openings) -> String {
+        let mut out = String::new();
+        let scores = [
+            Mate(1),
+            Mate(2),
+            Mate(5),
+            Mate(12),
+            Mate(-1),
+            Mate(-3),
+            Mate(-9),
+            Cp(3000),
+            Cp(800),
+            Cp(250),
+            Cp(0),
+            Cp(-250),
+            Cp(-800),
+            Cp(-3000),
+        ];
+        for earlier in [None, Some(Mate(3)), Some(Cp(500))] {
+            for before in scores {
+                for after in scores {
+                    let (fb, fa, uci) = WHITE_QUIET;
+                    for best in [uci, "a1a2"] {
+                        let c = classify(
+                            fb,
+                            fa,
+                            uci,
+                            &eval(before, None, best),
+                            &eval(after, None, "e1d1"),
+                            earlier,
+                            openings,
+                        );
+                        out += &format!(
+                            "mate earlier={earlier:?} {before:?} -> {after:?} engine={}: {}\n",
+                            best == uci,
+                            label(c)
+                        );
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// Famous sacrifices in classic games: each famous move's label with why
+    /// (engine's move?, winning chances, sacrifice seen statically / along the
+    /// engine's line), and every move labelled Brilliant, famous or not, so a
+    /// false brilliant shows up here too.
+    #[test]
+    fn golden_classic_sacrifices() {
+        use crate::golden::{CLASSICS, fixture_evals, fixture_game};
+        let openings = Openings::shared().unwrap();
+        let mut out = String::new();
+        for (name, famous) in CLASSICS {
+            let game = fixture_game(name);
+            let evals = fixture_evals(name);
+            let mut brilliants = 0;
+            out += &format!("{name}\n");
+            for (i, ply) in game.plies.iter().enumerate() {
+                let (before, after) = (&evals[i].0, &evals[i + 1].0);
+                let earlier = i.checked_sub(1).map(|e| evals[e].0.score);
+                let label = classify(
+                    &ply.fen_before,
+                    &ply.fen_after,
+                    &ply.uci,
+                    before,
+                    after,
+                    earlier,
+                    openings,
+                );
+                let fields: Vec<&str> = ply.fen_before.split(' ').collect();
+                let dots = if fields[1] == "w" { "." } else { "..." };
+                let san = format!("{}{dots} {}", fields[5], ply.san);
+                let is_famous = famous.contains(&san.as_str());
+                brilliants += usize::from(label == Some(Classification::Brilliant));
+                if !is_famous && label != Some(Classification::Brilliant) {
+                    continue;
+                }
+                let prev = parse_fen(&ply.fen_before).unwrap();
+                let cur = parse_fen(&ply.fen_after).unwrap();
+                let played = ply.uci.parse::<UciMove>().unwrap().to_move(&prev).unwrap();
+                let mover = prev.turn();
+                out += &format!(
+                    "  {} {san}: {label:?} engine_move={} win {:.1} (second {}) -> {:.1} static={} line={}\n",
+                    if is_famous { "famous" } else { "OTHER " },
+                    ply.uci == before.best_move,
+                    mover_win(before.score, mover, mover),
+                    before
+                        .second
+                        .map_or("-".into(), |s| format!("{:.1}", mover_win(s, mover, mover))),
+                    mover_win(after.score, mover, !mover),
+                    sacrificed(&cur, &played),
+                    realized_sacrifice(&prev, &cur, &after.pv)
+                        .map_or("-".into(), |v| v.to_string()),
+                );
+            }
+            out += &format!("  brilliants: {brilliants} in {} moves\n", game.plies.len());
+        }
+        check("classic_sacrifices.txt", &out);
+    }
+
+    /// Dev tool, not a check: analyses every game in `BRILLIANT_PGN` with
+    /// Stockfish (depth 20, one thread per game: the same result every run)
+    /// and lists every move labelled Brilliant with what made it one, plus how
+    /// many would stay under stricter readings of "already winning".
+    /// `BRILLIANT_PGN=games.pgn cargo test --release brilliant_report -- --ignored --nocapture`
+    #[test]
+    #[ignore = "dev tool: needs Stockfish and BRILLIANT_PGN"]
+    fn brilliant_report() {
+        use crate::engine::{self, Limit};
+        use std::sync::Mutex;
+        let path = std::env::var("BRILLIANT_PGN").expect("set BRILLIANT_PGN");
+        let games = crate::game::parse_pgn(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let fens: Vec<Vec<String>> = games.iter().map(crate::golden::fens).collect();
+        let evals: Vec<Mutex<Vec<PositionEval>>> = games.iter().map(|_| Mutex::default()).collect();
+        let next = Mutex::new(0);
+        let workers = std::thread::available_parallelism().map_or(1, |n| n.get());
+        std::thread::scope(|scope| {
+            for _ in 0..workers {
+                scope.spawn(|| {
+                    let mut sf = engine::start_analysis_engine("stockfish", 1, 64).unwrap();
+                    loop {
+                        let g = {
+                            let mut n = next.lock().unwrap();
+                            *n += 1;
+                            *n - 1
+                        };
+                        let Some(game_fens) = fens.get(g) else { break };
+                        let mut done = Vec::new();
+                        for fen in game_fens {
+                            sf.new_search().unwrap();
+                            done.push(sf.analyse(fen, Limit::Depth(20)).unwrap().into_eval(fen));
+                        }
+                        *evals[g].lock().unwrap() = done;
+                    }
+                });
+            }
+        });
+        let openings = Openings::shared().unwrap();
+        let (mut moves, mut found, mut by_line, mut strict, mut second_rule) = (0, 0, 0, 0, 0);
+        for (g, game) in games.iter().enumerate() {
+            let evals = evals[g].lock().unwrap();
+            for (i, ply) in game.plies.iter().enumerate() {
+                moves += 1;
+                let (before, after) = (&evals[i], &evals[i + 1]);
+                let earlier = i.checked_sub(1).map(|e| evals[e].score);
+                let label = classify(
+                    &ply.fen_before,
+                    &ply.fen_after,
+                    &ply.uci,
+                    before,
+                    after,
+                    earlier,
+                    openings,
+                );
+                if label != Some(Classification::Brilliant) {
+                    continue;
+                }
+                let prev = parse_fen(&ply.fen_before).unwrap();
+                let cur = parse_fen(&ply.fen_after).unwrap();
+                let played = ply.uci.parse::<UciMove>().unwrap().to_move(&prev).unwrap();
+                let mover = prev.turn();
+                let (stat, line) = (
+                    sacrificed(&cur, &played),
+                    realized_sacrifice(&prev, &cur, &after.pv)
+                        .map_or("-".into(), |v| v.to_string()),
+                );
+                let win_before = mover_win(before.score, mover, mover);
+                let second = before.second.map(|s| mover_win(s, mover, mover));
+                found += 1;
+                by_line += usize::from(stat < BRILLIANT_MIN_SACRIFICE);
+                strict += usize::from(win_before < ALREADY_WINNING);
+                second_rule += usize::from(second.is_none_or(|w| w < ALREADY_WINNING));
+                let fields: Vec<&str> = ply.fen_before.split(' ').collect();
+                let dots = if fields[1] == "w" { "." } else { "..." };
+                println!(
+                    "game {g:>2} {}{dots} {:<7} static={stat:<4} line={line:<4} win {win_before:5.1} -> {:5.1} second={} engine={} pv={}  {}",
+                    fields[5],
+                    ply.san,
+                    mover_win(after.score, mover, !mover),
+                    second.map_or("-".into(), |w| format!("{w:.1}")),
+                    ply.uci == before.best_move,
+                    after
+                        .pv
+                        .iter()
+                        .take(4)
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                    ply.fen_before,
+                );
+            }
+        }
+        println!(
+            "\n{moves} moves, {found} brilliant ({:.2} per 1000); only by the line: {by_line}; \
+             strict (before < 95): {strict}; second-best < 95: {second_rule}",
+            1000.0 * found as f64 / moves.max(1) as f64
+        );
+    }
+
+    #[test]
+    fn golden_accuracy_numbers() {
+        let mut out = String::new();
+        for cp in (-1500..=1500)
+            .step_by(25)
+            .chain([i32::MIN / 2, i32::MAX / 2])
+        {
+            out += &format!(
+                "win_percent cp={cp} white={:?} black={:?}\n",
+                win_percent(Cp(cp), true),
+                win_percent(Cp(cp), false)
+            );
+        }
+        for m in [1, 2, 10, -1, -10, 0] {
+            out += &format!("win_percent mate={m} {:?}\n", win_percent(Mate(m), true));
+        }
+        for base in [-400, 0, 400] {
+            for loss in (0..=1000).step_by(10) {
+                for mover in [Color::White, Color::Black] {
+                    let after = worse(base, loss, mover);
+                    out += &format!(
+                        "move_accuracy {mover:?} {base} -> {after}: {:?}\n",
+                        move_accuracy(Cp(base), Cp(after), mover)
+                    );
+                }
+            }
+        }
+        let series: [&[f64]; 6] = [
+            &[],
+            &[50.0],
+            &[50.0, 60.0],
+            &[50.0, 52.0, 48.0, 90.0, 10.0, 55.0, 55.0],
+            &[
+                99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 50.0,
+            ],
+            &[
+                50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0,
+            ],
+        ];
+        for wins in series {
+            for first in [Color::White, Color::Black] {
+                out += &format!(
+                    "game_accuracy {first:?} {wins:?}: {:?}\n",
+                    game_accuracy(wins, first)
+                );
+            }
+        }
+        check("accuracy_numbers.txt", &out);
     }
 }

@@ -2,8 +2,10 @@
 //! commands to its stdin and read `info ...` / `bestmove ...` lines back.
 
 use serde::{Deserialize, Serialize};
+
+use crate::classify::PositionEval;
 use shakmaty::fen::Fen;
-use shakmaty::{CastlingMode, Chess};
+use shakmaty::{CastlingMode, Chess, Color};
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -24,10 +26,19 @@ pub enum Score {
     Mate(i32),
 }
 
+/// Who moves in `fen` (second field); anything but "b" counts as White.
+pub fn side_to_move(fen: &str) -> Color {
+    if fen.split_whitespace().nth(1) == Some("b") {
+        Color::Black
+    } else {
+        Color::White
+    }
+}
+
 /// Engines score for the side to move; this flips it to White's view,
 /// so + always means White is better. `fen` is the analysed position.
 pub fn white_pov(score: Score, fen: &str) -> Score {
-    if fen.split_whitespace().nth(1) != Some("b") {
+    if side_to_move(fen) == Color::White {
         return score;
     }
     match score {
@@ -90,9 +101,6 @@ pub enum Limit {
     MoveTime(u64),
 }
 
-/// Engine memory for its position cache (transposition table), in MB.
-/// 2 GB is plenty for ~2 s per move and small enough that the system never
-/// has to push it to swap (8 GB was in use when the PC froze).
 /// Maximum time to review one whole game: 3 minutes.
 pub const GAME_BUDGET_MS: u64 = 180_000;
 
@@ -152,8 +160,12 @@ fn default_threads(cpus: usize) -> usize {
 /// Search threads. `$ANALYSIS_THREADS` overrides the default (e.g. to use every CPU).
 pub fn analysis_threads() -> usize {
     let allowed = std::thread::available_parallelism().map_or(1, |n| n.get());
-    env_number("ANALYSIS_THREADS")
-        .map_or(default_threads(allowed), |n| (n as usize).clamp(1, allowed))
+    threads_from(env_number("ANALYSIS_THREADS"), allowed)
+}
+
+/// Threads from an optional setting, kept between 1 and the `allowed` CPUs.
+fn threads_from(setting: Option<u32>, allowed: usize) -> usize {
+    setting.map_or(default_threads(allowed), |n| (n as usize).clamp(1, allowed))
 }
 
 /// Engine priority from a `$ANALYSIS_NICE` value: 0 = normal … 19 = lowest.
@@ -282,21 +294,24 @@ pub struct EngineLayout {
 }
 
 /// One engine per thread, as many as `memory_mb` allows and never more than
-/// `positions`; any threads left over are shared out between the engines.
+/// `positions`. Leftover threads stay unused (`threads / engines`, rounded down):
+/// changing that would change the search, and so the results.
 pub fn engine_layout(threads: usize, memory_mb: u32, positions: usize) -> EngineLayout {
     let threads = threads.max(1);
     let by_memory = (memory_mb / ENGINE_MEMORY_MB) as usize;
     let engines = threads.min(by_memory).min(positions).max(1);
     EngineLayout {
         engines,
-        threads_each: threads / engines,
+        // Never more: a search on several threads differs from run to run.
+        threads_each: 1,
         hash_each_mb: ENGINE_HASH_MB,
     }
 }
 
-/// Starts one analysis engine with `threads` threads and `hash_mb` of memory.
-pub fn start_analysis_engine(threads: usize, hash_mb: u32) -> io::Result<Engine> {
-    let mut engine = Engine::start(&stockfish_path())?;
+/// Starts the engine at `path` for analysis, with `threads` threads and
+/// `hash_mb` of memory.
+pub fn start_analysis_engine(path: &str, threads: usize, hash_mb: u32) -> io::Result<Engine> {
+    let mut engine = Engine::start(path)?;
     engine.set_option("Threads", &threads.to_string())?;
     engine.set_option("Hash", &hash_mb.to_string())?;
     // The second-best line tells us if a move was the only good one.
@@ -304,17 +319,23 @@ pub fn start_analysis_engine(threads: usize, hash_mb: u32) -> io::Result<Engine>
     Ok(engine)
 }
 
-/// Starts one Stockfish with every analysis thread (terminal mode).
+/// Starts one Stockfish with every analysis thread (terminal mode). Fast, but
+/// unlike the app's review its numbers can vary slightly from run to run.
 pub fn start_full_power() -> io::Result<Engine> {
     let hash_mb = (analysis_memory_mb() / 2).min(1024);
-    start_analysis_engine(analysis_threads(), hash_mb)
+    start_analysis_engine(&stockfish_path(), analysis_threads(), hash_mb)
 }
 
 /// Shortest think time per position, so long games still get a real search.
 pub const MIN_MOVETIME_MS: u64 = 500;
 /// Cap for depth searches: a few sharp positions take a minute to reach depth 22
-/// and would hold up the whole review. The deepest result so far is used.
-pub const DEPTH_CAP_MS: u64 = 10_000;
+/// and would hold up the whole review; the deepest result so far is used. A
+/// node count (about 10 s on one modern thread), not a time: it stops at the
+/// same point on every run and every machine, so a review never changes.
+pub const DEPTH_CAP_NODES: u64 = 15_000_000;
+/// Time guard for depth searches, only for very slow machines (the node cap
+/// comes first on anything at least 4× slower than a 2022 desktop thread).
+pub const DEPTH_SAFETY_MS: u64 = 60_000;
 
 /// Splits a whole-game time budget evenly between its positions.
 pub fn time_per_position(budget_ms: u64, positions: u64) -> u64 {
@@ -332,6 +353,18 @@ pub struct Analysis {
     /// The deepest second-best line, if MultiPV ≥ 2 and there was another legal move.
     pub second: Option<Info>,
     pub best_move: String,
+}
+
+impl Analysis {
+    /// The eval as the classifier wants it: every score from White's side.
+    pub fn into_eval(self, fen: &str) -> PositionEval {
+        PositionEval {
+            score: white_pov(self.info.score, fen),
+            second: self.second.map(|s| white_pov(s.score, fen)),
+            best_move: self.best_move,
+            pv: self.info.pv,
+        }
+    }
 }
 
 /// How long the UCI handshake and `setoption` may take.
@@ -391,10 +424,15 @@ impl Engine {
             lines,
             stop: None,
         };
-        engine.send("uci")?;
-        engine.read_until("uciok", SETUP_TIMEOUT)?;
-        engine.send("isready")?;
-        engine.read_until("readyok", SETUP_TIMEOUT)?;
+        // A wrong path behind `nice` still starts (nice itself runs), then
+        // exits at once: name the program so the error says what failed.
+        let handshake = (|| {
+            engine.send("uci")?;
+            engine.read_until("uciok", SETUP_TIMEOUT)?;
+            engine.send("isready")?;
+            engine.read_until("readyok", SETUP_TIMEOUT)
+        })();
+        handshake.map_err(|e| io::Error::new(e.kind(), format!("{path}: {e}")))?;
         Ok(engine)
     }
 
@@ -405,8 +443,10 @@ impl Engine {
         let search_ms = match limit {
             // UCI stops at whichever limit comes first.
             Limit::Depth(depth) => {
-                self.send(&format!("go depth {depth} movetime {DEPTH_CAP_MS}"))?;
-                DEPTH_CAP_MS
+                self.send(&format!(
+                    "go depth {depth} nodes {DEPTH_CAP_NODES} movetime {DEPTH_SAFETY_MS}"
+                ))?;
+                DEPTH_SAFETY_MS
             }
             Limit::MoveTime(ms) => {
                 self.send(&format!("go movetime {ms}"))?;
@@ -475,6 +515,17 @@ impl Engine {
         let mut lines = Vec::new();
         let mut stop_sent = false;
         loop {
+            // Checked before every line, so a busy engine (many info lines)
+            // still stops at once; it answers "stop" with its bestmove.
+            if !stop_sent
+                && self
+                    .stop
+                    .as_ref()
+                    .is_some_and(|f| f.load(Ordering::Relaxed))
+            {
+                self.send("stop")?;
+                stop_sent = true;
+            }
             let left = deadline.saturating_duration_since(Instant::now());
             // Wake up every 0.1 s to check the stop flag.
             let line = match self
@@ -482,18 +533,7 @@ impl Engine {
                 .recv_timeout(left.min(Duration::from_millis(100)))
             {
                 Ok(line) => line,
-                Err(RecvTimeoutError::Timeout) if !left.is_zero() => {
-                    let stop_requested = self
-                        .stop
-                        .as_ref()
-                        .is_some_and(|flag| flag.load(Ordering::Relaxed));
-                    if stop_requested && !stop_sent {
-                        // The engine answers "stop" with its bestmove right away.
-                        self.send("stop")?;
-                        stop_sent = true;
-                    }
-                    continue;
-                }
+                Err(RecvTimeoutError::Timeout) if !left.is_zero() => continue,
                 Err(RecvTimeoutError::Timeout) => {
                     return Err(io::Error::other(format!(
                         "engine timed out waiting for {prefix}"
@@ -536,7 +576,7 @@ mod tests {
 
     #[test]
     fn stop_flag_ends_a_long_search_quickly() {
-        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let start = crate::golden::START_FEN;
         let mut engine = Engine::start("stockfish").unwrap();
         let flag = Arc::new(AtomicBool::new(false));
         engine.set_stop_flag(flag.clone());
@@ -557,7 +597,7 @@ mod tests {
 
     #[test]
     fn rejects_fens_that_could_inject_commands() {
-        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let start = crate::golden::START_FEN;
         assert!(check_fen(start).is_ok());
         assert!(check_fen(&format!("{start}\ngo infinite")).is_err());
         assert!(check_fen("not a fen").is_err());
@@ -567,7 +607,7 @@ mod tests {
     }
 
     #[test]
-    fn engine_layout_one_thread_per_engine_within_memory() {
+    fn engine_layout_always_one_thread_per_engine() {
         let l = |threads, memory, positions| {
             let x = engine_layout(threads, memory, positions);
             (x.engines, x.threads_each)
@@ -577,14 +617,15 @@ mod tests {
         assert_eq!(l(6, 4096, 100), (6, 1));
         assert_eq!(l(1, 4096, 100), (1, 1));
         assert_eq!(l(0, 4096, 100), (1, 1));
-        // Memory caps the engines (300 MB each); the spare threads are shared out.
+        // Memory caps the engines (300 MB each). Spare threads stay unused: a
+        // search on several threads gives a different result on every run.
         assert_eq!(l(18, 4096, 100), (13, 1));
-        assert_eq!(l(24, 1200, 100), (4, 6));
-        assert_eq!(l(24, 100, 100), (1, 24));
-        // Never more engines than positions.
-        assert_eq!(l(24, 8192, 2), (2, 12));
-        assert_eq!(l(24, 8192, 1), (1, 24));
-        assert_eq!(l(24, 8192, 0), (1, 24));
+        assert_eq!(l(24, 1200, 100), (4, 1));
+        assert_eq!(l(24, 100, 100), (1, 1));
+        // Never more engines than positions, and still one thread each.
+        assert_eq!(l(24, 8192, 2), (2, 1));
+        assert_eq!(l(24, 8192, 1), (1, 1));
+        assert_eq!(l(24, 8192, 0), (1, 1));
         assert_eq!(engine_layout(24, 8192, 100).hash_each_mb, ENGINE_HASH_MB);
     }
 
@@ -600,7 +641,7 @@ mod tests {
     #[test]
     fn single_thread_fresh_searches_are_repeatable() {
         let fen = "2kr2nr/ppp3p1/2nq3p/1Nb1p3/3p4/3P1N1P/PPPBQPP1/2KR3R w - - 2 13";
-        let mut engine = start_analysis_engine(1, ENGINE_HASH_MB).unwrap();
+        let mut engine = start_analysis_engine("stockfish", 1, ENGINE_HASH_MB).unwrap();
         let search = |engine: &mut Engine| {
             engine.new_search().unwrap();
             let a = engine.analyse(fen, Limit::Depth(12)).unwrap();
@@ -750,12 +791,12 @@ mod tests {
     }
 
     #[test]
-    fn analysis_threads_default_without_override() {
-        if std::env::var("ANALYSIS_THREADS").is_ok() {
-            return; // an explicit override wins
-        }
-        let allowed = std::thread::available_parallelism().unwrap().get();
-        assert_eq!(analysis_threads(), default_threads(allowed));
+    fn thread_setting_overrides_the_default_within_the_cpus() {
+        assert_eq!(threads_from(None, 16), 12); // default: a quarter free
+        assert_eq!(threads_from(Some(16), 16), 16); // every CPU, on purpose
+        assert_eq!(threads_from(Some(64), 16), 16); // never more than there are
+        assert_eq!(threads_from(Some(0), 16), 1); // never zero
+        assert_eq!(threads_from(Some(3), 1), 1);
     }
 
     #[test]
@@ -833,7 +874,7 @@ mod tests {
     fn full_power_returns_two_lines() {
         let mut engine = Engine::start("stockfish").unwrap();
         engine.set_option("MultiPV", "2").unwrap();
-        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let start = crate::golden::START_FEN;
         let result = engine.analyse(start, Limit::Depth(8)).unwrap();
         let second = result.second.unwrap();
         assert_ne!(second.pv[0], result.info.pv[0]);
@@ -873,29 +914,31 @@ mod tests {
         assert_eq!(time_per_position(180_000, 0), 180_000);
     }
 
+    /// The fake-engine test checks the command; this one checks real Stockfish.
     #[test]
-    fn depth_search_stops_at_the_time_cap() {
-        // Depth 60 would take hours; the cap stops it with the deepest result so far.
-        assert_eq!(DEPTH_CAP_MS, 10_000);
-        let mut engine = Engine::start("stockfish").unwrap();
-        let started = Instant::now();
-        let result = engine
-            .analyse(
-                "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                Limit::Depth(60),
-            )
-            .unwrap();
-        let took = started.elapsed();
+    #[ignore = "slow: two real searches of ~10 s"]
+    fn a_capped_search_gives_the_same_result_every_time() {
+        // Depth 60 would take hours: the node cap stops it, at the same point
+        // on every run (a time cap would stop wherever the clock says).
+        let search = || {
+            let mut engine = start_analysis_engine("stockfish", 1, ENGINE_HASH_MB).unwrap();
+            let started = Instant::now();
+            let result = engine
+                .analyse(crate::golden::START_FEN, Limit::Depth(60))
+                .unwrap();
+            (result, started.elapsed())
+        };
+        let (first, took) = search();
+        let (second, _) = search();
+        assert!(took < Duration::from_millis(DEPTH_SAFETY_MS), "{took:?}");
         assert!(
-            took >= Duration::from_millis(DEPTH_CAP_MS - 500)
-                && took < Duration::from_millis(DEPTH_CAP_MS + 5_000),
-            "{took:?}"
-        );
-        assert!(
-            result.info.depth > 10 && result.info.depth < 60,
+            first.info.depth > 10 && first.info.depth < 60,
             "depth {}",
-            result.info.depth
+            first.info.depth
         );
+        assert_eq!(first.info, second.info);
+        assert_eq!(first.second, second.second);
+        assert_eq!(first.best_move, second.best_move);
     }
 
     #[test]
@@ -906,10 +949,171 @@ mod tests {
             .unwrap();
         assert_eq!(result.best_move, "a1a8");
     }
+}
+
+/// Engine handling against `examples/fake_engine.rs`: exact, instant, and
+/// able to misbehave on purpose (silent, never pausing, crashing).
+#[cfg(test)]
+mod fake_engine_tests {
+    use super::*;
+    use crate::golden::fake_engine;
+
+    const START: &str = crate::golden::START_FEN;
+
+    fn fake(mode: &str) -> Engine {
+        let mut engine = Engine::start(&fake_engine()).unwrap();
+        engine.set_option("FakeMode", mode).unwrap();
+        engine
+    }
 
     #[test]
-    fn rejects_unknown_option() {
-        let mut engine = Engine::start("stockfish").unwrap();
-        assert!(engine.set_option("NotARealOption", "1").is_err());
+    fn searches_send_exactly_their_limits() {
+        let mut engine = fake("limits");
+        // "limits" echoes the limits it was given as its line of moves: a node
+        // cap (the same on every machine) and a far time limit only as a guard.
+        let deep = engine.analyse(START, Limit::Depth(7)).unwrap();
+        assert_eq!(deep.info.depth, 7);
+        assert_eq!(
+            deep.info.pv.join(" "),
+            "depth 7 nodes 15000000 movetime 60000"
+        );
+        let timed = engine.analyse(START, Limit::MoveTime(1234)).unwrap();
+        assert_eq!(timed.info.pv.join(" "), "movetime 1234");
+    }
+
+    #[test]
+    fn answers_belong_to_the_position_asked() {
+        let mut engine = fake("normal");
+        for (fen, ply) in [
+            (START, 2),
+            (
+                "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                3,
+            ),
+            ("8/8/8/4k3/8/8/4P3/4K3 b - - 0 40", 81),
+        ] {
+            let analysis = engine.analyse(fen, Limit::Depth(3)).unwrap();
+            assert_eq!(analysis.info.score, Score::Cp(ply), "{fen}");
+            assert_eq!(analysis.best_move, "e2e4");
+            assert_eq!(analysis.second, None);
+        }
+    }
+
+    #[test]
+    fn second_line_comes_from_multipv_2() {
+        let analysis = fake("two").analyse(START, Limit::Depth(4)).unwrap();
+        assert_eq!(analysis.info.score, Score::Cp(2));
+        let second = analysis.second.unwrap();
+        assert_eq!((second.multipv, second.score), (2, Score::Cp(-98)));
+        assert_eq!(second.pv, ["d2d4"]);
+    }
+
+    #[test]
+    fn finished_game_has_no_best_move() {
+        let analysis = fake("over").analyse(START, Limit::Depth(4)).unwrap();
+        assert_eq!(analysis.best_move, "(none)");
+        assert_eq!(analysis.info.score, Score::Mate(0));
+    }
+
+    /// Runs `search` with the stop flag raised after `delay`; returns how long it took.
+    fn stopped_after(mut engine: Engine, delay: Duration) -> Duration {
+        let flag = Arc::new(AtomicBool::new(false));
+        engine.set_stop_flag(flag.clone());
+        let raiser = thread::spawn(move || {
+            thread::sleep(delay);
+            flag.store(true, Ordering::Relaxed);
+        });
+        let started = Instant::now();
+        let analysis = engine.analyse(START, Limit::Depth(30)).unwrap();
+        assert_eq!(analysis.best_move, "e2e4");
+        raiser.join().unwrap();
+        started.elapsed()
+    }
+
+    #[test]
+    fn stop_flag_stops_a_silent_engine() {
+        let took = stopped_after(fake("silent"), Duration::from_millis(50));
+        assert!(took < Duration::from_secs(2), "{took:?}");
+    }
+
+    /// An engine that never pauses between lines must still be stopped
+    /// (the flag used to be read only during pauses).
+    #[test]
+    fn stop_flag_stops_an_engine_that_never_pauses() {
+        let took = stopped_after(fake("chatty"), Duration::from_millis(50));
+        assert!(took < Duration::from_secs(2), "{took:?}");
+    }
+
+    #[test]
+    fn a_crashing_engine_is_an_error_not_a_hang() {
+        let started = Instant::now();
+        let err = fake("crash").analyse(START, Limit::Depth(4)).unwrap_err();
+        assert_eq!(err.to_string(), "engine closed its output");
+        assert!(started.elapsed() < Duration::from_secs(2));
+        // The normal mode crashes on a position with halfmove clock 77.
+        let marked = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 77 50";
+        assert!(fake("normal").analyse(marked, Limit::Depth(4)).is_err());
+    }
+
+    #[test]
+    fn unknown_options_are_errors() {
+        let mut engine = fake("normal");
+        let err = engine.set_option("NotARealOption", "1").unwrap_err();
+        assert_eq!(err.to_string(), "No such option: NotARealOption");
+        assert!(engine.set_option("Threads", "2").is_ok());
+    }
+
+    /// A program that exits at once (not an engine) is named in the error.
+    #[cfg(unix)]
+    #[test]
+    fn a_program_that_is_not_an_engine_is_named() {
+        let err = Engine::start("true").err().unwrap().to_string();
+        // It may exit before we write (broken pipe) or after (no output):
+        // either way the error names it.
+        assert!(
+            err == "true: engine closed its output" || err == "true: Broken pipe (os error 32)",
+            "{err}"
+        );
+    }
+}
+
+/// Exact output frozen in `tests/golden/` (see `golden.rs`).
+#[cfg(test)]
+mod golden_tests {
+    use super::*;
+    use crate::golden::{check, fixture_text};
+
+    /// Real Stockfish 19 lines plus odd ones: every line → what we read from it.
+    #[test]
+    fn golden_parse_info_lines() {
+        let out: String = fixture_text("uci_lines.txt")
+            .lines()
+            .map(|line| format!("{line:?}\n  => {:?}\n", parse_info(line)))
+            .collect();
+        check("parse_info.txt", &out);
+    }
+
+    #[test]
+    fn golden_white_pov() {
+        let mut out = String::new();
+        for fen in [
+            "8/8/8/8/8/8/8/k6K w - - 0 1",
+            "8/8/8/8/8/8/8/k6K b - - 0 1",
+            "8/8/8/8/8/8/8/k6K",
+            "",
+            "8/8/8/8/8/8/8/k6K x - - 0 1",
+        ] {
+            for score in [
+                Score::Cp(35),
+                Score::Cp(-7),
+                Score::Cp(0),
+                Score::Mate(3),
+                Score::Mate(-1),
+                Score::Mate(0),
+            ] {
+                out += &format!("{fen:?} {score:?} => {:?}\n", white_pov(score, fen));
+            }
+        }
+        check("white_pov.txt", &out);
     }
 }

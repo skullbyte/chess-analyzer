@@ -108,21 +108,32 @@ position.
 
 ## Benchmarks
 
-![Brilliant moves found: chess-analyzer 61 of 100, WintrChess 45 of 100](docs/img/bench-brilliant.svg)
+![Brilliant moves found: chess-analyzer 52 of 100, WintrChess 45 of 100](docs/img/bench-brilliant.svg)
 
 ![Time to review one game: chess-analyzer 7.8 s at depth 20 and 15.6 s at depth 22, WintrChess 25 s at depth 20](docs/img/bench-speed.svg)
 
 - **Brilliant moves:** [Chessigma's benchmark](https://www.chessigma.com/benchmarks/brilliant)
-  takes 100 moves that chess.com called brilliant. chess-analyzer finds 61,
-  WintrChess 45. (Chessigma reports 93 for its own analyzer; that number is
-  theirs and closed source, so we could not check it.)
+  takes 100 moves that chess.com called brilliant. chess-analyzer finds 52
+  at its default depth (22), WintrChess 45. (Chessigma reports 93 for its own analyzer; that number is
+  theirs and closed source, so we could not check it.) It was 61 before
+  v0.1.3: a sacrifice now has to hold up in Stockfish's best line, so a piece
+  the opponent takes and Stockfish wins straight back counts as a trade, even
+  where chess.com still calls it brilliant. On 50 public Lichess games (4,637
+  moves) that removed 9 of 45 brilliant labels, mostly plain trades.
+- **Famous sacrifices:** in 8 classic games (Morphy, Anderssen, Réti,
+  Fischer, Kasparov…), 8 of 13 famous sacrificing moves are marked brilliant.
+  The other 5 are moves Stockfish at depth 20 doesn't rate as best or
+  winning, or that win material straight back.
 - **Same label as chess.com:** on 717 moves from 8 real games reviewed by
   chess.com, chess-analyzer gives the same label 66 % of the time. Most
   differences are one step apart (Best vs Excellent), because two engines
   never see a position exactly alike.
-- **False brilliants:** 1 in those 717 moves.
+- **False brilliants:** 1 in those 717 moves (measured with v0.1.2).
 - **Speed:** each processor thread analyses its own position, so the whole game
-  is done at once. Every review of the same game gives the same result.
+  is done at once. Every review of the same game gives the same result: each
+  engine searches on one thread, and a very long search stops after a fixed
+  number of positions, not after a time (checked: two full benchmark runs,
+  identical).
 
 ## Getting started
 

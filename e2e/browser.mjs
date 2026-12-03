@@ -11,6 +11,11 @@ const APP = process.env.APP_URL || "http://127.0.0.1:8080/";
 const SHOTS = process.env.SHOTS || "/tmp/chess-analyzer-e2e";
 const PORT = 9333;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Running Stockfish processes (pgrep exits 1 when there are none). */
+function stockfishCount() {
+  try { return Number(execSync("pgrep -c -x stockfish").toString().trim()); } catch { return 0; }
+}
+const enginesBefore = stockfishCount();
 
 mkdirSync(SHOTS, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), "ca-e2e-profile-"));
@@ -38,11 +43,18 @@ async function connect() {
   };
 }
 
+// Longer than any wait inside a check (2 min): a hung browser fails the run instead of freezing it.
+const SEND_TIMEOUT_MS = 180_000;
 function send(method, params = {}) {
   const id = nextId++;
   ws.send(JSON.stringify({ id, method, params }));
-  return new Promise((ok, fail) => pending.set(id, (msg) =>
-    msg.type === "error" ? fail(new Error(`${method}: ${msg.error} ${msg.message}`)) : ok(msg.result)));
+  return new Promise((ok, fail) => {
+    const timer = setTimeout(() => { pending.delete(id); fail(new Error(`${method}: no answer in 3 min`)); }, SEND_TIMEOUT_MS);
+    pending.set(id, (msg) => {
+      clearTimeout(timer);
+      msg.type === "error" ? fail(new Error(`${method}: ${msg.error} ${msg.message}`)) : ok(msg.result);
+    });
+  });
 }
 
 let context;
@@ -103,6 +115,32 @@ window.__t = {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true }));
   },
   plies: () => game.plies.length,
+  // Holds back the answer to the next request whose URL contains \`part\`
+  // (\`delay\` ms), or makes it fail like a dropped connection: recreates races.
+  // Returns a function that puts the real fetch back.
+  hold(part, { delay = 0, fail = false } = {}) {
+    const real = window.fetch;
+    let used = false;
+    window.fetch = async (url, init) => {
+      if (used || !String(url).includes(part)) return real(url, init);
+      used = true;
+      if (fail) throw new TypeError("NetworkError (e2e)");
+      const answer = await real(url, init);
+      await __t.sleep(delay);
+      return answer;
+    };
+    return () => { window.fetch = real; };
+  },
+  pgn: async (text) => (await fetch("/api/pgn", { method: "POST", body: text })).json(),
+  // A game the server has not reviewed yet (it keeps finished reviews), so a
+  // check really sees an analysis running: the knights go out and back a
+  // different number of times on each call.
+  fresh: async () => {
+    __t.calls = (__t.calls || 0) + 1;
+    let moves = "1. e4 e5", n = 2;
+    for (let i = 0; i < 2 + ((Date.now() + __t.calls * 7919) % 30); i++) moves += \` \${n++}. Nf3 Nf6 \${n++}. Ng1 Ng8\`;
+    return (await __t.pgn(moves + " *"))[0];
+  },
 };
 return true;`;
 
@@ -120,6 +158,9 @@ try {
     const csp = res.headers.get("content-security-policy") || "";
     return csp.includes("script-src 'self'") && res.headers.get("x-content-type-options") === "nosniff";`);
   await check("board is drawn on load (64 squares)", `return document.querySelectorAll("#board .sq").length === 64;`);
+  await check("no sound file is downloaded before a sound plays", `
+    return !performance.getEntriesByType("resource").some((e) => e.name.includes("/assets/sound/"))
+      || { ok: false, why: "sounds fetched at page load" };`);
   await check("first visit: no username, nothing loads by itself", `
     await __t.sleep(1500);
     return $("user").value === "" && !document.querySelector("#games .game")
@@ -274,9 +315,10 @@ try {
 
   // 4. Switching games while an analysis runs
   await check("switching game mid-analysis keeps results on the right game", `
-    openGame(games[0]); await __t.sleep(400); openGame(games[1]);
+    const first = await __t.fresh(), second = await __t.fresh();
+    openGame(first); await __t.until(() => evals.length >= 1, 30000); openGame(second);
     const done = await __t.until(() => $("status").textContent.startsWith("Análisis completo"), 120000);
-    return { ok: done && game === games[1] && evals.length === fens.length, evals: evals.length, fens: fens.length };`);
+    return { ok: done && game === second && evals.length === fens.length, evals: evals.length, fens: fens.length };`);
 
   // 4b. While the review runs you can only step to moves that are already rated.
   await check("while analysing, → never goes past the last rated move", `
@@ -406,8 +448,108 @@ try {
     await stopAnalysis();                       // leave no Stockfish running behind
     return { ok: r.top >= box.top - 1 && r.bottom <= box.bottom + 1, top: r.top, boxTop: box.top, bottom: r.bottom, boxBottom: box.bottom };`);
   await send("browsingContext.setViewport", { context, viewport: null });
-  await check("no JavaScript errors in the console", `return true;`);
-  if (consoleErrors.length) results[results.length - 1] = { name: "no JavaScript errors in the console", ok: false, detail: consoleErrors.join(" | ") };
+
+  // 8. Races and edge cases found in the 2026-12 audit.
+  await check("an engine reply lost once is asked again (no stuck game)", `
+    $("playLevel").value = "1"; $("playColor").value = "w"; $("newGame").click();
+    await __t.until(() => playLegal.length === 20);
+    const restore = __t.hold("/api/engine-move", { fail: true });
+    await tryMove("e2e4");
+    const ok = await __t.until(() => game.plies.length === 2, 15000);
+    restore();
+    return { ok, plies: game.plies.length, msg: $("msg").textContent };`);
+  await check("a second finger lifting doesn't drop the dragged piece", `
+    await __t.until(() => myTurn());
+    __t.down("d2"); __t.move("d4");
+    const [x, y] = __t.centre("d4");
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: y, pointerId: 2 }));
+    const stillDragging = drag !== null;
+    __t.up("d4");
+    const played = await __t.until(() => game.plies.length >= 3);
+    return { ok: stillDragging && played, stillDragging, plies: game.plies.length };`);
+  await check("switching language updates the play status line", `
+    await __t.until(() => myTurn());
+    const before = $("playStatus").textContent;
+    $("lang").value = $("lang").value === "es" ? "en" : "es"; $("lang").dispatchEvent(new Event("change"));
+    const after = $("playStatus").textContent;
+    $("lang").value = $("lang").value === "es" ? "en" : "es"; $("lang").dispatchEvent(new Event("change"));
+    return { ok: before !== after && after !== "", before, after };`);
+  await check("resigning while Stockfish thinks adds no move after the result", `
+    await __t.until(() => myTurn());
+    const restore = __t.hold("/api/engine-move", { delay: 1500 });
+    const n = game.plies.length;
+    tryMove("g1f3");
+    await __t.until(() => thinking);
+    $("resign").click();
+    await __t.sleep(2500);
+    restore();
+    return { ok: playOver && game.plies.length === n + 1, plies: game.plies.length, expected: n + 1 };`);
+  await check("Alt+← (browser Back) and open dialogs don't move the board", `
+    hideGameOver();
+    go(1);
+    const press = (init) => {
+      const e = new KeyboardEvent("keydown", { ...init, bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const altBlocked = press({ key: "ArrowLeft", altKey: true });
+    const afterAlt = idx;
+    $("settings").showModal();
+    press({ key: "ArrowLeft" });
+    const afterDialog = idx;
+    $("settings").close();
+    return { ok: !altBlocked && afterAlt === 1 && afterDialog === 1, altBlocked, afterAlt, afterDialog };`);
+  await check("a game with no moves can't be opened and breaks nothing", `
+    const before = game;
+    await openGame({ white: "A", black: "B", result: "*", plies: [] });
+    __t.key({ key: "ArrowRight" });
+    return { ok: game === before && document.querySelectorAll("#board .sq").length === 64 };`);
+  await check("a typo in the username is not remembered", `
+    const saved = localStorage.getItem("user");
+    $("source").value = "chesscom"; $("source").onchange();
+    $("user").value = "not a user!";
+    $("load").requestSubmit();
+    await __t.sleep(200);
+    return { ok: localStorage.getItem("user") === saved, saved, now: localStorage.getItem("user") };`);
+  await check("a slow earlier Load can't replace a newer one", `
+    $("source").value = "pgn"; $("source").onchange();
+    const restore = __t.hold("/api/pgn", { delay: 1500 });
+    $("pgn").value = '[White "First"]\\n\\n1. e4 *';
+    $("load").requestSubmit();
+    await __t.sleep(200);
+    restore();
+    $("pgn").value = '[White "Second"]\\n\\n1. d4 *';
+    $("load").requestSubmit();
+    await __t.until(() => games[0] && games[0].white === "Second");
+    await __t.sleep(2000); // the slow first answer arrives now
+    return { ok: games[0].white === "Second", white: games[0].white };`);
+  await check("player names with HTML are shown as plain text", `
+    $("pgn").value = '[White "<img src=x onerror=window.__pwned=1>"]\\n[Black "<b>bold</b>"]\\n\\n1. e4 *';
+    $("load").requestSubmit();
+    await __t.until(() => games[0] && games[0].white.startsWith("<img"));
+    await __t.sleep(300);
+    const list = $("games");
+    return { ok: !window.__pwned && !list.querySelector("img[src='x'], b") && list.textContent.includes("<img src=x") };`);
+  await check("opening another game while the first one's analysis is starting leaves no orphan", `
+    const slow = await __t.fresh();
+    const [quick] = await __t.pgn("1. d4 d5 *");
+    $("depth").value = "26";
+    const restore = __t.hold("/api/analyse", { delay: 800 });
+    openGame(slow);                  // its job starts, but the answer comes late
+    await __t.sleep(150);
+    restore();
+    $("depth").value = "20";
+    const started = Date.now();
+    await openGame(quick);
+    const tookMs = Date.now() - started;
+    const done = await __t.until(() => !analysisRunning, 60000);
+    $("depth").value = "";
+    // The slow game's job is cancelled once its late answer arrives: the quick
+    // one starts after a single 2 s "busy" wait, not after a whole deep review.
+    return { ok: game === quick && done && tookMs < 5000 && evals.length === fens.length, tookMs, done };`);
+  const consoleOk = consoleErrors.length === 0;
+  results.push({ name: "no JavaScript errors in the console", ok: consoleOk, detail: consoleErrors.join(" | ") });
+  console.log(`${consoleOk ? "✅" : "❌"} no JavaScript errors in the console${consoleOk ? "" : "  → " + consoleErrors.join(" | ")}`);
 } catch (err) {
   results.push({ name: "test run", ok: false, detail: err.message });
   console.log("❌ test run → " + err.message);
@@ -419,10 +561,9 @@ try {
 }
 
 await sleep(3000);
-let engines = 0;
-try { engines = Number(execSync("pgrep -c -x stockfish").toString().trim()); } catch { engines = 0; }
-const enginesOk = engines === 0;
-console.log(`${enginesOk ? "✅" : "❌"} no Stockfish left running afterwards (${engines})`);
+const engines = stockfishCount();
+const enginesOk = engines <= enginesBefore; // others may run their own Stockfish
+console.log(`${enginesOk ? "✅" : "❌"} no Stockfish left running afterwards (${engines}, ${enginesBefore} before)`);
 const failed = results.filter((r) => !r.ok).length + (enginesOk ? 0 : 1);
 console.log(`\n${results.length + 1 - failed}/${results.length + 1} checks passed · screenshots in ${SHOTS}`);
 process.exit(failed ? 1 : 0);

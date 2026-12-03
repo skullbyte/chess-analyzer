@@ -1,0 +1,51 @@
+[
+  {
+    "move": "e2e4",
+    "rating": {
+      "accuracy": 96.16688056074393,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "e7e5",
+    "rating": {
+      "accuracy": 96.56041206184929,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "d1h5",
+    "rating": {
+      "accuracy": 79.61792134559718,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "b8c6",
+    "rating": {
+      "accuracy": 99.76922926501707,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "f1c4",
+    "rating": {
+      "accuracy": 98.95731000646462,
+      "classification": "best"
+    }
+  },
+  {
+    "move": "g8f6",
+    "rating": {
+      "accuracy": 8.287294654197822,
+      "classification": "blunder"
+    }
+  },
+  {
+    "move": "h5f7",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "best"
+    }
+  }
+]

@@ -111,22 +111,33 @@ posición igualada.
 
 ## Pruebas de rendimiento
 
-![Jugadas brillantes encontradas: chess-analyzer 61 de 100, WintrChess 45 de 100](docs/img/bench-brilliant.svg)
+![Jugadas brillantes encontradas: chess-analyzer 52 de 100, WintrChess 45 de 100](docs/img/bench-brilliant.svg)
 
 ![Tiempo para revisar una partida: chess-analyzer 7,8 s a profundidad 20 y 15,6 s a profundidad 22, WintrChess 25 s a profundidad 20](docs/img/bench-speed.svg)
 
 - **Jugadas brillantes:** la [prueba de Chessigma](https://www.chessigma.com/benchmarks/brilliant)
   toma 100 jugadas que chess.com marcó como brillantes. chess-analyzer
-  encuentra 61, WintrChess 45. (Chessigma dice que su analizador encuentra 93;
+  encuentra 52 a su profundidad por defecto (22), WintrChess 45. (Chessigma dice que su analizador encuentra 93;
   es su propio dato y su código es cerrado, así que no lo hemos podido comprobar.)
+  Antes de la v0.1.3 eran 61: ahora un sacrificio tiene que mantenerse en la
+  mejor línea de Stockfish, así que una pieza que el rival toma y Stockfish
+  recupera enseguida cuenta como un cambio, aunque chess.com la siga llamando
+  brillante. En 50 partidas públicas de Lichess (4637 jugadas) eso quitó 9 de
+  45 brillantes, casi todas cambios normales.
+- **Sacrificios famosos:** en 8 partidas clásicas (Morphy, Anderssen, Réti,
+  Fischer, Kasparov…), 8 de 13 sacrificios famosos salen como brillantes. Los
+  otros 5 son jugadas que Stockfish a profundidad 20 no ve como la mejor ni
+  ganadora, o que recuperan el material enseguida.
 - **Misma etiqueta que chess.com:** en 717 jugadas de 8 partidas reales
   revisadas por chess.com, chess-analyzer pone la misma etiqueta el 66 % de las
   veces. La mayoría de diferencias son de un solo escalón (Mejor frente a
   Excelente), porque dos motores nunca ven una posición exactamente igual.
-- **Brillantes falsas:** 1 en esas 717 jugadas.
+- **Brillantes falsas:** 1 en esas 717 jugadas (medido con la v0.1.2).
 - **Velocidad:** cada hilo del procesador analiza su propia posición, así que
   la partida entera se hace a la vez. Revisar la misma partida da siempre el
-  mismo resultado.
+  mismo resultado: cada motor busca con un solo hilo, y una búsqueda muy larga
+  se para tras un número fijo de posiciones, no tras un tiempo (comprobado: dos
+  pasadas completas del benchmark, idénticas).
 
 ## Cómo empezar
 

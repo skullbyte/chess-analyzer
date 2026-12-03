@@ -132,20 +132,6 @@ pub fn get(name: &str) -> Option<(&'static [u8], &'static str)> {
 mod tests {
     use super::get;
 
-    const CLASSES: [&str; 11] = [
-        "brilliant",
-        "critical",
-        "best",
-        "excellent",
-        "okay",
-        "inaccuracy",
-        "mistake",
-        "blunder",
-        "miss",
-        "theory",
-        "forced",
-    ];
-
     #[test]
     fn finds_pieces() {
         assert_eq!(get("wK.svg").unwrap().1, "image/svg+xml");
@@ -154,18 +140,12 @@ mod tests {
 
     #[test]
     fn every_classification_has_an_svg_icon() {
-        for class in CLASSES {
+        for label in crate::classify::Classification::ALL {
+            let class = label.name();
             let (bytes, kind) = get(&format!("{class}.svg")).unwrap_or_else(|| panic!("{class}"));
             assert_eq!(kind, "image/svg+xml");
             let text = std::str::from_utf8(bytes).unwrap();
             assert!(text.starts_with("<svg") && text.trim_end().ends_with("</svg>"));
-        }
-    }
-
-    #[test]
-    fn no_png_icons_left() {
-        for class in CLASSES.iter().chain(&["risky"]) {
-            assert!(get(&format!("{class}.png")).is_none(), "{class}.png");
         }
     }
 

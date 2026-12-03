@@ -1,0 +1,108 @@
+{
+  "bad_fen": {
+    "error": "invalid board part in fen"
+  },
+  "bare_kings": {
+    "fen_after": "8/8/8/8/8/8/1k6/7K w - - 0 81",
+    "fen_before": "8/8/8/8/8/8/kR6/7K b - - 0 80",
+    "reason": "material insuficiente",
+    "result": "1/2-1/2",
+    "san": "Kxb2",
+    "uci": "a2b2"
+  },
+  "black_long_castle": {
+    "fen_after": "2kr4/8/8/8/8/8/8/4K3 w - - 1 2",
+    "fen_before": "r3k3/8/8/8/8/8/8/4K3 b q - 0 1",
+    "reason": null,
+    "result": null,
+    "san": "O-O-O",
+    "uci": "e8c8"
+  },
+  "capture_resets_clock": {
+    "fen_after": "k7/8/8/8/8/8/R7/7K b - - 0 80",
+    "fen_before": "k7/8/8/8/8/8/p7/R6K w - - 99 80",
+    "reason": null,
+    "result": null,
+    "san": "Rxa2+",
+    "uci": "a1a2"
+  },
+  "castle_without_rights": {
+    "error": "illegal move: e8c8"
+  },
+  "en_passant": {
+    "fen_after": "4k3/8/3P4/8/8/8/8/4K3 b - - 0 2",
+    "fen_before": "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2",
+    "reason": null,
+    "result": null,
+    "san": "exd6",
+    "uci": "e5d6"
+  },
+  "fifty_moves": {
+    "fen_after": "4k3/8/8/8/8/8/8/1R5K b - - 100 80",
+    "fen_before": "4k3/8/8/8/8/8/8/R6K w - - 99 80",
+    "reason": "regla de 50 jugadas",
+    "result": "1/2-1/2",
+    "san": "Rb1",
+    "uci": "a1b1"
+  },
+  "forty_nine_and_a_half": {
+    "fen_after": "4k3/8/8/8/8/8/8/1R5K b - - 99 80",
+    "fen_before": "4k3/8/8/8/8/8/8/R6K w - - 98 80",
+    "reason": null,
+    "result": null,
+    "san": "Rb1",
+    "uci": "a1b1"
+  },
+  "illegal_move": {
+    "error": "illegal move: e2e5"
+  },
+  "king_and_bishop": {
+    "fen_after": "k7/8/8/8/8/8/8/b6K w - - 0 81",
+    "fen_before": "k7/8/8/8/8/8/1b6/R6K b - - 0 80",
+    "reason": "material insuficiente",
+    "result": "1/2-1/2",
+    "san": "Bxa1",
+    "uci": "b2a1"
+  },
+  "legal_bad_fen": {
+    "error": "invalid board part in fen"
+  },
+  "legal_checkmated": [],
+  "legal_in_check": [
+    "e8d7",
+    "e8f7",
+    "e8d8",
+    "e8f8"
+  ],
+  "legal_stalemated": [],
+  "not_uci": {
+    "error": "invalid uci"
+  },
+  "promote_knight": {
+    "fen_after": "N7/8/8/8/8/8/8/k6K b - - 0 1",
+    "fen_before": "8/P7/8/8/8/8/8/k6K w - - 0 1",
+    "reason": "material insuficiente",
+    "result": "1/2-1/2",
+    "san": "a8=N",
+    "uci": "a7a8n"
+  },
+  "promote_queen_check": {
+    "fen_after": "Q7/8/8/8/8/8/8/k6K b - - 0 1",
+    "fen_before": "8/P7/8/8/8/8/8/k6K w - - 0 1",
+    "reason": null,
+    "result": null,
+    "san": "a8=Q+",
+    "uci": "a7a8q"
+  },
+  "promotion_needs_piece": {
+    "error": "illegal move: a7a8"
+  },
+  "stalemate": {
+    "fen_after": "k7/2Q5/8/8/8/8/8/7K b - - 1 1",
+    "fen_before": "k7/8/1Q6/8/8/8/8/7K w - - 0 1",
+    "reason": "ahogado",
+    "result": "1/2-1/2",
+    "san": "Qc7",
+    "uci": "b6c7"
+  }
+}

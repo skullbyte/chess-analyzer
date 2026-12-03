@@ -9,7 +9,7 @@ use pgn_reader::{RawTag, Reader, SanPlus, Visitor};
 use serde::Serialize;
 use shakmaty::fen::Fen;
 use shakmaty::uci::UciMove;
-use shakmaty::{CastlingMode, Chess, EnPassantMode, Position};
+use shakmaty::{CastlingMode, Chess, EnPassantMode, Outcome, Position};
 
 pub type BoxError = Box<dyn Error + Send + Sync>;
 
@@ -55,8 +55,23 @@ pub fn parse_pgn(pgn: &str) -> Result<Vec<Game>, BoxError> {
     }
 }
 
-fn fen_of(pos: &Chess) -> String {
+/// The FEN of a position (en passant square only when a capture is possible).
+pub fn fen_of(pos: &Chess) -> String {
     Fen::from_position(pos, EnPassantMode::Legal).to_string()
+}
+
+/// Reads a FEN as standard chess; fails on bad text or an illegal position.
+pub fn parse_fen(fen: &str) -> Result<Chess, BoxError> {
+    let fen: Fen = fen.parse()?;
+    Ok(fen.into_position(CastlingMode::Standard)?)
+}
+
+/// True if two FENs are the same position for repetition: same board, side
+/// to move, castling and en passant (the first four fields).
+pub fn same_position(a: &str, b: &str) -> bool {
+    a.split_whitespace()
+        .take(4)
+        .eq(b.split_whitespace().take(4))
 }
 
 /// Tags collected before the moves start.
@@ -92,11 +107,15 @@ impl Visitor for GameBuilder {
             b"Black" => tags.black = text,
             b"Result" => tags.result = text,
             // Only standard chess: Chess960 & co. have different castling rules.
-            b"Variant" if !text.eq_ignore_ascii_case("standard") => {
+            // Lichess calls a standard game from a custom position "From Position".
+            b"Variant"
+                if !text.eq_ignore_ascii_case("standard")
+                    && !text.eq_ignore_ascii_case("from position") =>
+            {
                 return ControlFlow::Break(Err(format!("variant not supported: {text}").into()));
             }
             // Games that start from a custom position (e.g. puzzles).
-            b"FEN" => match start_position(&text) {
+            b"FEN" => match parse_fen(&text) {
                 Ok(pos) => tags.start = Some(pos),
                 Err(err) => return ControlFlow::Break(Err(err)),
             },
@@ -127,7 +146,11 @@ impl Visitor for GameBuilder {
                 return ControlFlow::Break(Err(format!("{msg}: {err}").into()));
             }
         };
-        let fen_before = fen_of(pos);
+        // The previous move's position after is this one's before: build it once.
+        let fen_before = game
+            .plies
+            .last()
+            .map_or_else(|| fen_of(pos), |ply| ply.fen_after.clone());
         pos.play_unchecked(mv);
         game.plies.push(Ply {
             san: san_plus.to_string(),
@@ -138,19 +161,29 @@ impl Visitor for GameBuilder {
         ControlFlow::Continue(())
     }
 
-    fn end_game(&mut self, (_, game): Self::Movetext) -> Self::Output {
+    /// The result after the moves ("1-0", "*"); used when there's no Result tag.
+    fn outcome(
+        &mut self,
+        (_, game): &mut Self::Movetext,
+        outcome: Outcome,
+    ) -> ControlFlow<Self::Output> {
+        if game.result.is_empty() {
+            game.result = outcome.to_string();
+        }
+        ControlFlow::Continue(())
+    }
+
+    fn end_game(&mut self, (_, mut game): Self::Movetext) -> Self::Output {
+        if game.result.is_empty() {
+            game.result = "*".to_string(); // no tag and no result after the moves
+        }
         Ok(game)
     }
 }
 
-fn start_position(fen: &str) -> Result<Chess, BoxError> {
-    let fen: Fen = fen.parse()?;
-    Ok(fen.into_position(CastlingMode::Standard)?)
-}
-
 /// Engine move ("g1f3") → human notation ("Nf3") in the position `fen`.
 pub fn uci_to_san(fen: &str, uci: &str) -> Option<String> {
-    let pos = start_position(fen).ok()?;
+    let pos = parse_fen(fen).ok()?;
     let mv = uci.parse::<UciMove>().ok()?.to_move(&pos).ok()?;
     Some(SanPlus::from_move(pos, mv).to_string())
 }
@@ -161,7 +194,7 @@ mod tests {
 
     #[test]
     fn converts_engine_moves_to_san() {
-        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let start = crate::golden::START_FEN;
         assert_eq!(uci_to_san(start, "g1f3").as_deref(), Some("Nf3"));
         assert_eq!(uci_to_san(start, "e2e5"), None);
         let mate = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1";
@@ -192,10 +225,7 @@ mod tests {
     fn records_fen_before_and_after_each_move() {
         let games = parse_pgn(SCHOLARS_MATE).unwrap();
         let first = &games[0].plies[0];
-        assert_eq!(
-            first.fen_before,
-            "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        );
+        assert_eq!(first.fen_before, crate::golden::START_FEN);
         assert_eq!(
             first.fen_after,
             "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
@@ -238,5 +268,102 @@ mod tests {
         let pgn = "[FEN \"6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1\"]\n\n1. Ra8# 1-0";
         let game = &parse_pgn(pgn).unwrap()[0];
         assert_eq!(game.plies[0].uci, "a1a8");
+    }
+
+    #[test]
+    fn lichess_from_position_games_are_standard_chess() {
+        let pgn = "[Variant \"From Position\"]\n[FEN \"6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1\"]\n\n1. Ra8# 1-0";
+        let games = parse_pgn(pgn).unwrap();
+        assert_eq!(games[0].plies[0].san, "Ra8#");
+        let other = parse_pgn("[Variant \"Atomic\"]\n\n1. e4 *").unwrap_err();
+        assert_eq!(other.to_string(), "variant not supported: Atomic");
+    }
+
+    #[test]
+    fn result_comes_from_the_moves_when_the_tag_is_missing() {
+        let result = |pgn: &str| parse_pgn(pgn).unwrap()[0].result.clone();
+        assert_eq!(result("1. e4 e5 0-1"), "0-1");
+        assert_eq!(result("1. e4 e5 1/2-1/2"), "1/2-1/2");
+        assert_eq!(result("1. e4 e5"), "*");
+        // The tag wins when both are there.
+        assert_eq!(result("[Result \"1-0\"]\n\n1. e4 e5 *"), "1-0");
+    }
+}
+
+/// Exact output frozen in `tests/golden/` (see `golden.rs`).
+#[cfg(test)]
+mod golden_tests {
+    use super::*;
+    use crate::golden::{self, FIXTURES, check, fixture_text, pretty};
+
+    #[test]
+    fn golden_parse_pgn_fixtures() {
+        for name in FIXTURES.into_iter().chain(["mixed"]) {
+            let games = parse_pgn(&fixture_text(&format!("{name}.pgn"))).unwrap();
+            check(&format!("pgn_{name}.json"), &pretty(&games));
+        }
+    }
+
+    #[test]
+    fn golden_parse_pgn_errors_and_edge_text() {
+        let cases = [
+            ("empty", ""),
+            ("spaces", "  \n\n "),
+            ("stray_text", "A"),
+            ("only_tags", "[White \"x\"]\n\n*"),
+            ("illegal_first_move", "1. e5 *"),
+            ("illegal_later", "1. e4 e5 2. Ke3 *"),
+            ("variant", "[Variant \"Atomic\"]\n\n1. e4 *"),
+            ("bad_fen", "[FEN \"8/8/8 w\"]\n\n1. e4 *"),
+            ("two_good_games", "1. e4 *\n\n1. d4 d5 *"),
+            ("no_result", "1. e4 e5 2. Nf3"),
+            ("move_numbers_only", "1. 2. 3."),
+            ("null_move", "1. e4 -- 2. d4 *"),
+            (
+                "castling_with_zeros",
+                "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. 0-0 *",
+            ),
+            ("lowercase_piece", "1. e4 e5 2. nf3 *"),
+            (
+                "unicode_names",
+                "[White \"Ñandú ♞\"]\n[Black \"李\"]\n\n1. e4 *",
+            ),
+        ];
+        let mut out = serde_json::Map::new();
+        for (label, pgn) in cases {
+            let value = match parse_pgn(pgn) {
+                Ok(games) => serde_json::to_value(games).unwrap(),
+                Err(err) => serde_json::json!({ "error": err.to_string() }),
+            };
+            out.insert(label.to_string(), value);
+        }
+        check("pgn_edge_cases.json", &pretty(&out));
+    }
+
+    #[test]
+    fn golden_uci_to_san_for_every_recorded_best_move() {
+        let mut out = Vec::new();
+        for name in FIXTURES {
+            let game = golden::fixture_game(name);
+            for (fen, (eval, _)) in golden::fens(&game).iter().zip(golden::fixture_evals(name)) {
+                out.push(format!(
+                    "{fen} | {} => {:?}",
+                    eval.best_move,
+                    uci_to_san(fen, &eval.best_move)
+                ));
+            }
+        }
+        for (fen, uci) in [
+            (crate::golden::START_FEN, "e2e5"),
+            (crate::golden::START_FEN, "zz"),
+            ("not a fen", "e2e4"),
+            ("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1c1"),
+            ("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8g8"),
+            ("8/P7/8/8/8/8/8/k6K w - - 0 1", "a7a8n"),
+            ("8/P7/8/8/8/8/8/k6K w - - 0 1", "a7a8"),
+        ] {
+            out.push(format!("{fen} | {uci} => {:?}", uci_to_san(fen, uci)));
+        }
+        check("uci_to_san.txt", &(out.join("\n") + "\n"));
     }
 }

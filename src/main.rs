@@ -7,9 +7,12 @@ mod classify;
 mod desktop;
 mod engine;
 mod game;
+#[cfg(test)]
+mod golden;
 mod import;
 mod play;
 mod rate;
+mod review;
 mod web;
 
 use engine::{GAME_BUDGET_MS, Limit, Score, time_per_position, white_pov};
@@ -38,6 +41,15 @@ fn main() -> Result<(), BoxError> {
     let (Some(source), Some(target)) = (args.first(), args.get(1)) else {
         return Err(USAGE.into());
     };
+    // Optional depth: slow, deep review instead of the 3-minute budget.
+    // Checked before any download, so a typo fails at once.
+    let depth: Option<u32> = match args.get(2) {
+        Some(arg) => Some(
+            arg.parse()
+                .map_err(|_| format!("depth must be a whole number, got {arg:?}"))?,
+        ),
+        None => None,
+    };
     let pgn = match source.as_str() {
         "lichess" => import::lichess(target, GAMES_TO_FETCH)?,
         "chesscom" => import::chesscom(target, GAMES_TO_FETCH)?,
@@ -59,8 +71,7 @@ fn main() -> Result<(), BoxError> {
     let Some(game) = games.first() else {
         return Err("no games found".into());
     };
-    // Optional depth: slow, deep review instead of the 3-minute budget.
-    let limit = match args.get(2).and_then(|arg| arg.parse().ok()) {
+    let limit = match depth {
         Some(depth) => Limit::Depth(depth),
         None => Limit::MoveTime(time_per_position(GAME_BUDGET_MS, game.plies.len() as u64)),
     };
@@ -72,6 +83,7 @@ fn analyse_game(game: &Game, limit: Limit) -> Result<(), BoxError> {
     let mut engine = engine::start_full_power()?;
     println!("\nAnalysing game 1: {limit:?} per move");
     for (i, ply) in game.plies.iter().enumerate() {
+        engine.new_search()?; // like the web review: no memory of other positions
         let result = engine.analyse(&ply.fen_after, limit)?;
         let eval = match white_pov(result.info.score, &ply.fen_after) {
             Score::Cp(cp) => format!("{:+.2}", f64::from(cp) / 100.0),

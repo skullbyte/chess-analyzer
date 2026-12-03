@@ -20,6 +20,8 @@ jobs:
         with:
           toolchain: stable
           components: clippy, rustfmt
+      # Reuses compiled dependencies between runs (keyed on Cargo.lock).
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Stockfish, for the engine tests
         run: |
           sudo apt-get update
@@ -27,6 +29,8 @@ jobs:
           echo /usr/games >> "$GITHUB_PATH"
       - name: Formatting
         run: cargo fmt --all -- --check
+      - name: JavaScript syntax (the page and the browser test)
+        run: node --check static/app.js && node --check e2e/browser.mjs
       - name: Lints
         run: cargo clippy --all-targets -- -D warnings
       - name: Tests

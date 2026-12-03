@@ -1,0 +1,36 @@
+opera
+  famous 13. Rxd7: Some(Best) engine_move=true win 95.6 (second 90.9) -> 95.1 static=200 line=0
+  famous 16. Qb8+: Some(Brilliant) engine_move=true win 100.0 (second 82.3) -> 100.0 static=900 line=900
+  brilliants: 1 in 33 moves
+classics/reti_tartakower
+  OTHER  8. O-O-O: Some(Brilliant) engine_move=true win 66.2 (second 49.9) -> 64.7 static=300 line=0
+  famous 9. Qd8+: Some(Brilliant) engine_move=true win 100.0 (second 57.6) -> 100.0 static=900 line=900
+  brilliants: 2 in 21 moves
+classics/legal
+  famous 5. Nxe5: Some(Brilliant) engine_move=true win 71.1 (second 60.8) -> 69.4 static=500 line=0
+  brilliants: 1 in 13 moves
+classics/immortal
+  famous 18. Bd6: Some(Blunder) engine_move=false win 86.4 (second 81.4) -> 50.0 static=500 line=500
+  famous 22. Qf6+: Some(Brilliant) engine_move=true win 100.0 (second 100.0) -> 100.0 static=600 line=900
+  brilliants: 1 in 45 moves
+classics/evergreen
+  famous 19. Rad1: Some(Okay) engine_move=false win 53.8 (second 50.0) -> 49.2 static=0 line=0
+  famous 20. Rxe7+: Some(Best) engine_move=true win 88.6 (second 8.6) -> 91.2 static=-100 line=0
+  famous 21. Qxd7+: Some(Brilliant) engine_move=true win 100.0 (second 0.0) -> 100.0 static=800 line=800
+  brilliants: 1 in 47 moves
+classics/game_of_the_century
+  famous 11... Na4: Some(Brilliant) engine_move=true win 75.2 (second 51.1) -> 74.1 static=300 line=0
+  OTHER  15... Nxc3: Some(Brilliant) engine_move=true win 75.9 (second 64.9) -> 73.4 static=200 line=0
+  famous 17... Be6: Some(Brilliant) engine_move=true win 75.6 (second 39.0) -> 72.5 static=600 line=0
+  OTHER  29... Bf8: Some(Brilliant) engine_move=true win 95.5 (second 93.0) -> 95.7 static=500 line=500
+  brilliants: 4 in 82 moves
+classics/kasparov_topalov
+  famous 24. Rxd4: Some(Best) engine_move=true win 47.4 (second 41.7) -> 47.3 static=300 line=0
+  OTHER  25. Re7+: Some(Brilliant) engine_move=true win 54.6 (second 27.5) -> 56.1 static=500 line=0
+  OTHER  26. Qxd4+: Some(Brilliant) engine_move=true win 55.6 (second 10.7) -> 55.8 static=200 line=200
+  OTHER  30. Rxb7: Some(Brilliant) engine_move=true win 55.9 (second 50.0) -> 56.0 static=200 line=0
+  OTHER  36. Bf1: Some(Brilliant) engine_move=true win 79.6 (second 5.4) -> 78.4 static=300 line=0
+  brilliants: 4 in 87 moves
+classics/lasker_thomas
+  famous 11. Qxh7+: Some(Brilliant) engine_move=true win 100.0 (second 54.4) -> 100.0 static=800 line=500
+  brilliants: 1 in 35 moves

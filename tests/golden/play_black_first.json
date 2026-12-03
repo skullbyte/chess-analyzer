@@ -1,0 +1,143 @@
+[
+  {
+    "legal": [
+      "e5d4",
+      "e5e4",
+      "e5f4",
+      "e5d5",
+      "e5f5",
+      "e5d6",
+      "e5e6",
+      "e5f6"
+    ],
+    "played": {
+      "fen_after": "8/8/8/3k4/8/8/4P3/4K3 w - - 1 41",
+      "fen_before": "8/8/8/4k3/8/8/4P3/4K3 b - - 0 40",
+      "reason": null,
+      "result": null,
+      "san": "Kd5",
+      "uci": "e5d5"
+    }
+  },
+  {
+    "legal": [
+      "e2e3",
+      "e2e4",
+      "e1d1",
+      "e1f1",
+      "e1d2",
+      "e1f2"
+    ],
+    "played": {
+      "fen_after": "8/8/8/3k4/8/8/3KP3/8 b - - 2 41",
+      "fen_before": "8/8/8/3k4/8/8/4P3/4K3 w - - 1 41",
+      "reason": null,
+      "result": null,
+      "san": "Kd2",
+      "uci": "e1d2"
+    }
+  },
+  {
+    "legal": [
+      "d5c4",
+      "d5d4",
+      "d5e4",
+      "d5c5",
+      "d5e5",
+      "d5c6",
+      "d5d6",
+      "d5e6"
+    ],
+    "played": {
+      "fen_after": "8/8/8/8/2k5/8/3KP3/8 w - - 3 42",
+      "fen_before": "8/8/8/3k4/8/8/3KP3/8 b - - 2 41",
+      "reason": null,
+      "result": null,
+      "san": "Kc4",
+      "uci": "d5c4"
+    }
+  },
+  {
+    "legal": [
+      "e2e3",
+      "e2e4",
+      "d2c1",
+      "d2d1",
+      "d2e1",
+      "d2c2",
+      "d2e3"
+    ],
+    "played": {
+      "fen_after": "8/8/8/8/2k1P3/8/3K4/8 b - - 0 42",
+      "fen_before": "8/8/8/8/2k5/8/3KP3/8 w - - 3 42",
+      "reason": null,
+      "result": null,
+      "san": "e4",
+      "uci": "e2e4"
+    }
+  },
+  {
+    "legal": [
+      "c4b3",
+      "c4b4",
+      "c4d4",
+      "c4b5",
+      "c4c5"
+    ],
+    "played": {
+      "fen_after": "8/8/8/8/3kP3/8/3K4/8 w - - 1 43",
+      "fen_before": "8/8/8/8/2k1P3/8/3K4/8 b - - 0 42",
+      "reason": null,
+      "result": null,
+      "san": "Kd4",
+      "uci": "c4d4"
+    }
+  },
+  {
+    "legal": [
+      "e4e5",
+      "d2c1",
+      "d2d1",
+      "d2e1",
+      "d2c2",
+      "d2e2"
+    ],
+    "played": {
+      "fen_after": "8/8/8/4P3/3k4/8/3K4/8 b - - 0 43",
+      "fen_before": "8/8/8/8/3kP3/8/3K4/8 w - - 1 43",
+      "reason": null,
+      "result": null,
+      "san": "e5",
+      "uci": "e4e5"
+    }
+  },
+  {
+    "legal": [
+      "d4c4",
+      "d4e4",
+      "d4c5",
+      "d4d5",
+      "d4e5"
+    ],
+    "played": {
+      "fen_after": "8/8/8/4k3/8/8/3K4/8 w - - 0 44",
+      "fen_before": "8/8/8/4P3/3k4/8/3K4/8 b - - 0 43",
+      "reason": "material insuficiente",
+      "result": "1/2-1/2",
+      "san": "Kxe5",
+      "uci": "d4e5"
+    }
+  },
+  {
+    "legal": [
+      "d2c1",
+      "d2d1",
+      "d2e1",
+      "d2c2",
+      "d2e2",
+      "d2c3",
+      "d2d3",
+      "d2e3"
+    ]
+  }
+]

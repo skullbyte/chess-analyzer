@@ -1,0 +1,6 @@
+[Event "From a FEN, Black to move, ends with bare kings"]
+[SetUp "1"]
+[FEN "8/8/8/4k3/8/8/4P3/4K3 b - - 0 40"]
+[Result "1/2-1/2"]
+
+40... Kd5 41. Kd2 Kc4 42. e4 Kd4 43. e5 Kxe5 1/2-1/2

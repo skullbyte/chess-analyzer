@@ -1,0 +1,482 @@
+{
+  "job": 0,
+  "total": 0,
+  "evals": [
+    {
+      "score": {
+        "cp": 33
+      },
+      "second": {
+        "cp": 20
+      },
+      "depth": 16,
+      "best_move": "e2e4",
+      "best_move_san": "e4",
+      "classification": null,
+      "accuracy": null,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 21
+      },
+      "second": {
+        "cp": 22
+      },
+      "depth": 16,
+      "best_move": "e7e5",
+      "best_move_san": "e5",
+      "classification": "theory",
+      "accuracy": 96.16688056074393,
+      "opening": "King's Pawn Game"
+    },
+    {
+      "score": {
+        "cp": 32
+      },
+      "second": {
+        "cp": 14
+      },
+      "depth": 16,
+      "best_move": "g1f3",
+      "best_move_san": "Nf3",
+      "classification": "theory",
+      "accuracy": 96.56041206184929,
+      "opening": "King's Pawn Game"
+    },
+    {
+      "score": {
+        "cp": 36
+      },
+      "second": {
+        "cp": 37
+      },
+      "depth": 16,
+      "best_move": "g8f6",
+      "best_move_san": "Nf6",
+      "classification": "theory",
+      "accuracy": 100.0,
+      "opening": "King's Knight Opening"
+    },
+    {
+      "score": {
+        "cp": 57
+      },
+      "second": {
+        "cp": 36
+      },
+      "depth": 16,
+      "best_move": "d2d4",
+      "best_move_san": "d4",
+      "classification": "theory",
+      "accuracy": 92.73048547274686,
+      "opening": "Philidor Defense"
+    },
+    {
+      "score": {
+        "cp": 52
+      },
+      "second": {
+        "cp": 70
+      },
+      "depth": 16,
+      "best_move": "g8f6",
+      "best_move_san": "Nf6",
+      "classification": "theory",
+      "accuracy": 98.97311805033753,
+      "opening": "Philidor Defense"
+    },
+    {
+      "score": {
+        "cp": 97
+      },
+      "second": {
+        "cp": 82
+      },
+      "depth": 16,
+      "best_move": "d4e5",
+      "best_move_san": "dxe5",
+      "classification": "okay",
+      "accuracy": 84.2703656561,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 91
+      },
+      "second": {
+        "cp": 117
+      },
+      "depth": 16,
+      "best_move": "b8c6",
+      "best_move_san": "Nc6",
+      "classification": "best",
+      "accuracy": 98.61949104545951,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 164
+      },
+      "second": {
+        "cp": 116
+      },
+      "depth": 16,
+      "best_move": "d1f3",
+      "best_move_san": "Qxf3",
+      "classification": "inaccuracy",
+      "accuracy": 76.06186254378345,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 183
+      },
+      "second": {
+        "cp": 202
+      },
+      "depth": 16,
+      "best_move": "d6e5",
+      "best_move_san": "dxe5",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 161
+      },
+      "second": {
+        "cp": 139
+      },
+      "depth": 16,
+      "best_move": "f3b3",
+      "best_move_san": "Qb3",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 153
+      },
+      "second": {
+        "cp": 177
+      },
+      "depth": 16,
+      "best_move": "d8f6",
+      "best_move_san": "Qf6",
+      "classification": "excellent",
+      "accuracy": 97.99795047220191,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 281
+      },
+      "second": {
+        "cp": 109
+      },
+      "depth": 16,
+      "best_move": "f3b3",
+      "best_move_san": "Qb3",
+      "classification": "mistake",
+      "accuracy": 64.40857285141979,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 295
+      },
+      "second": {
+        "cp": 309
+      },
+      "depth": 16,
+      "best_move": "d8e7",
+      "best_move_san": "Qe7",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 312
+      },
+      "second": {
+        "cp": 289
+      },
+      "depth": 16,
+      "best_move": "b3b7",
+      "best_move_san": "Qxb7",
+      "classification": "best",
+      "accuracy": 95.90743942102556,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 243
+      },
+      "second": {
+        "cp": 329
+      },
+      "depth": 16,
+      "best_move": "c7c6",
+      "best_move_san": "c6",
+      "classification": "okay",
+      "accuracy": 81.02339968496858,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 293
+      },
+      "second": {
+        "cp": 249
+      },
+      "depth": 16,
+      "best_move": "c1g5",
+      "best_move_san": "Bg5",
+      "classification": "best",
+      "accuracy": 85.87498634920917,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 301
+      },
+      "second": {
+        "cp": 305
+      },
+      "depth": 16,
+      "best_move": "e8d8",
+      "best_move_san": "Kd8",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 449
+      },
+      "second": {
+        "cp": 146
+      },
+      "depth": 16,
+      "best_move": "c3b5",
+      "best_move_san": "Nxb5",
+      "classification": "inaccuracy",
+      "accuracy": 68.30829148197232,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 491
+      },
+      "second": {
+        "cp": 640
+      },
+      "depth": 16,
+      "best_move": "e7b4",
+      "best_move_san": "Qb4+",
+      "classification": "critical",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 652
+      },
+      "second": {
+        "cp": 81
+      },
+      "depth": 16,
+      "best_move": "c4b5",
+      "best_move_san": "Bxb5+",
+      "classification": "inaccuracy",
+      "accuracy": 78.05331024021436,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 725
+      },
+      "second": {
+        "cp": 772
+      },
+      "depth": 16,
+      "best_move": "e8d8",
+      "best_move_san": "Kd8",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 772
+      },
+      "second": {
+        "cp": 392
+      },
+      "depth": 16,
+      "best_move": "e1c1",
+      "best_move_san": "O-O-O",
+      "classification": "excellent",
+      "accuracy": 96.72021232366033,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 802
+      },
+      "second": {
+        "cp": 818
+      },
+      "depth": 16,
+      "best_move": "e7c5",
+      "best_move_san": "Qc5",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 833
+      },
+      "second": {
+        "cp": 624
+      },
+      "depth": 16,
+      "best_move": "d1d7",
+      "best_move_san": "Rxd7",
+      "classification": "excellent",
+      "accuracy": 98.72889972254447,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 807
+      },
+      "second": {
+        "cp": 863
+      },
+      "depth": 16,
+      "best_move": "f6d7",
+      "best_move_san": "Nxd7",
+      "classification": "best",
+      "accuracy": 99.1077054951974,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 821
+      },
+      "second": {
+        "cp": 334
+      },
+      "depth": 16,
+      "best_move": "h1d1",
+      "best_move_san": "Rd1",
+      "classification": "best",
+      "accuracy": 99.95629573477001,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 841
+      },
+      "second": {
+        "cp": 876
+      },
+      "depth": 16,
+      "best_move": "e7d6",
+      "best_move_san": "Qd6",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 1037
+      },
+      "second": {
+        "cp": 841
+      },
+      "depth": 16,
+      "best_move": "b5d7",
+      "best_move_san": "Bxd7+",
+      "classification": "excellent",
+      "accuracy": 92.93469428886364,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 1000
+      },
+      "second": {
+        "mate": 4
+      },
+      "depth": 16,
+      "best_move": "e6d7",
+      "best_move_san": "Qxd7",
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 2
+      },
+      "second": {
+        "cp": 418
+      },
+      "depth": 16,
+      "best_move": "b3b8",
+      "best_move_san": "Qb8+",
+      "classification": "okay",
+      "accuracy": 90.53925484147621,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 1
+      },
+      "depth": 16,
+      "best_move": "d7b8",
+      "best_move_san": "Nxb8",
+      "classification": "brilliant",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 1
+      },
+      "second": {
+        "cp": -859
+      },
+      "depth": 16,
+      "best_move": "d1d8",
+      "best_move_san": "Rd8#",
+      "classification": "forced",
+      "accuracy": 100.0,
+      "opening": null
+    },
+    {
+      "score": {
+        "mate": 0
+      },
+      "depth": 0,
+      "best_move": "(none)",
+      "best_move_san": null,
+      "classification": "best",
+      "accuracy": 100.0,
+      "opening": null
+    }
+  ],
+  "running": false,
+  "error": null,
+  "game_accuracy": [
+    98.23521395125607,
+    83.70566113640947
+  ]
+}

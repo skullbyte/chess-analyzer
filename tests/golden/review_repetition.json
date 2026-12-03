@@ -1,0 +1,138 @@
+{
+  "job": 0,
+  "total": 0,
+  "evals": [
+    {
+      "score": {
+        "cp": 33
+      },
+      "second": {
+        "cp": 20
+      },
+      "depth": 16,
+      "best_move": "e2e4",
+      "best_move_san": "e4",
+      "classification": null,
+      "accuracy": null,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 17
+      },
+      "second": {
+        "cp": 19
+      },
+      "depth": 16,
+      "best_move": "d7d5",
+      "best_move_san": "d5",
+      "classification": "theory",
+      "accuracy": 94.60474037935282,
+      "opening": "Zukertort Opening"
+    },
+    {
+      "score": {
+        "cp": 22
+      },
+      "second": {
+        "cp": 21
+      },
+      "depth": 16,
+      "best_move": "c2c4",
+      "best_move_san": "c4",
+      "classification": "theory",
+      "accuracy": 98.95545966692454,
+      "opening": "Zukertort Opening"
+    },
+    {
+      "score": {
+        "cp": -87
+      },
+      "second": {
+        "cp": -62
+      },
+      "depth": 16,
+      "best_move": "e7e5",
+      "best_move_san": "e5",
+      "classification": "inaccuracy",
+      "accuracy": 64.68229544738185,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 30
+      },
+      "second": {
+        "cp": 27
+      },
+      "depth": 16,
+      "best_move": "e2e4",
+      "best_move_san": "e4",
+      "classification": "mistake",
+      "accuracy": 62.57745916540714,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 20
+      },
+      "second": {
+        "cp": 20
+      },
+      "depth": 16,
+      "best_move": "g8f6",
+      "best_move_san": "Nf6",
+      "classification": "theory",
+      "accuracy": 96.95491955547786,
+      "opening": "Zukertort Opening"
+    },
+    {
+      "score": {
+        "cp": 19
+      },
+      "second": {
+        "cp": 18
+      },
+      "depth": 16,
+      "best_move": "c2c4",
+      "best_move_san": "c4",
+      "classification": "theory",
+      "accuracy": 100.0,
+      "opening": "Zukertort Opening"
+    },
+    {
+      "score": {
+        "cp": -92
+      },
+      "second": {
+        "cp": -67
+      },
+      "depth": 16,
+      "best_move": "e7e5",
+      "best_move_san": "e5",
+      "classification": "mistake",
+      "accuracy": 64.18285252441927,
+      "opening": null
+    },
+    {
+      "score": {
+        "cp": 32
+      },
+      "second": {
+        "cp": 16
+      },
+      "depth": 16,
+      "best_move": "e2e4",
+      "best_move_san": "e4",
+      "classification": "mistake",
+      "accuracy": 60.82139460943187,
+      "opening": null
+    }
+  ],
+  "running": false,
+  "error": null,
+  "game_accuracy": [
+    72.43508224456897,
+    70.48569066721929
+  ]
+}

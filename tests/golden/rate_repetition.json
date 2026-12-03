@@ -1,0 +1,58 @@
+[
+  {
+    "move": "g1f3",
+    "rating": {
+      "accuracy": 94.60474037935282,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "g8f6",
+    "rating": {
+      "accuracy": 98.95545966692454,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "f3g1",
+    "rating": {
+      "accuracy": 64.68229544738185,
+      "classification": "inaccuracy"
+    }
+  },
+  {
+    "move": "f6g8",
+    "rating": {
+      "accuracy": 62.57745916540714,
+      "classification": "mistake"
+    }
+  },
+  {
+    "move": "g1f3",
+    "rating": {
+      "accuracy": 96.95491955547786,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "g8f6",
+    "rating": {
+      "accuracy": 100.0,
+      "classification": "theory"
+    }
+  },
+  {
+    "move": "f3g1",
+    "rating": {
+      "accuracy": 64.18285252441927,
+      "classification": "mistake"
+    }
+  },
+  {
+    "move": "f6g8",
+    "rating": {
+      "accuracy": 60.82139460943187,
+      "classification": "mistake"
+    }
+  }
+]

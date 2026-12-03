@@ -1,0 +1,747 @@
+win_percent cp=-1500 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1475 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1450 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1425 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1400 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1375 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1350 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1325 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1300 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1275 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1250 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1225 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1200 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1175 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1150 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1125 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1100 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1075 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1050 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1025 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-1000 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=-975 white=2.6856386991713777 black=2.6856386991713777
+win_percent cp=-950 white=2.936987456766275 black=2.936987456766275
+win_percent cp=-925 white=3.2110837164106485 black=3.2110837164106485
+win_percent cp=-900 white=3.509835197193425 black=3.509835197193425
+win_percent cp=-875 white=3.8352804077394254 black=3.8352804077394254
+win_percent cp=-850 white=4.18959186990697 black=4.18959186990697
+win_percent cp=-825 white=4.575078146133585 black=4.575078146133585
+win_percent cp=-800 white=4.994184357695218 black=4.994184357695218
+win_percent cp=-775 white=5.449490838555029 black=5.449490838555029
+win_percent cp=-750 white=5.943709526487311 black=5.943709526487311
+win_percent cp=-725 white=6.479677651561552 black=6.479677651561552
+win_percent cp=-700 white=7.060348244255998 black=7.060348244255998
+win_percent cp=-675 white=7.6887769545138624 black=7.6887769545138624
+win_percent cp=-650 white=8.368104652783927 black=8.368104652783927
+win_percent cp=-625 white=9.101535279101455 black=9.101535279101455
+win_percent cp=-600 white=9.892308421915807 black=9.892308421915807
+win_percent cp=-575 white=10.74366615064855 black=10.74366615064855
+win_percent cp=-550 white=11.658813701282448 black=11.658813701282448
+win_percent cp=-525 white=12.640873729115242 black=12.640873729115242
+win_percent cp=-500 white=13.692834003181723 black=13.692834003181723
+win_percent cp=-475 white=14.817488627619902 black=14.817488627619902
+win_percent cp=-450 white=16.017373139259597 black=16.017373139259597
+win_percent cp=-425 white=17.29469414771078 black=17.29469414771078
+win_percent cp=-400 white=18.651254549806996 black=18.651254549806996
+win_percent cp=-375 white=20.088375754720623 black=20.088375754720623
+win_percent cp=-350 white=21.606818783516445 black=21.606818783516445
+win_percent cp=-325 white=23.206706534704953 black=23.206706534704953
+win_percent cp=-300 white=24.88744990616516 black=24.88744990616516
+win_percent cp=-275 white=26.647680798493955 black=26.647680798493955
+win_percent cp=-250 white=28.485195256375974 black=28.485195256375974
+win_percent cp=-225 white=30.396910093037526 black=30.396910093037526
+win_percent cp=-200 white=32.378836251494604 black=32.378836251494604
+win_percent cp=-175 white=34.42607185634 black=34.42607185634
+win_percent cp=-150 white=36.532817385496536 black=36.532817385496536
+win_percent cp=-125 white=38.69241464463639 black=38.69241464463639
+win_percent cp=-100 white=40.89741028083871 black=40.89741028083871
+win_percent cp=-75 white=43.13964347189121 black=43.13964347189121
+win_percent cp=-50 white=45.4103562397001 black=45.4103562397001
+win_percent cp=-25 white=47.700323643230064 black=47.700323643230064
+win_percent cp=0 white=50.0 black=50.0
+win_percent cp=25 white=52.29967635676993 black=52.29967635676993
+win_percent cp=50 white=54.5896437602999 black=54.5896437602999
+win_percent cp=75 white=56.86035652810878 black=56.86035652810878
+win_percent cp=100 white=59.10258971916128 black=59.10258971916128
+win_percent cp=125 white=61.3075853553636 black=61.3075853553636
+win_percent cp=150 white=63.46718261450347 black=63.46718261450347
+win_percent cp=175 white=65.57392814366 black=65.57392814366
+win_percent cp=200 white=67.6211637485054 black=67.6211637485054
+win_percent cp=225 white=69.60308990696248 black=69.60308990696248
+win_percent cp=250 white=71.51480474362403 black=71.51480474362403
+win_percent cp=275 white=73.35231920150605 black=73.35231920150605
+win_percent cp=300 white=75.11255009383484 black=75.11255009383484
+win_percent cp=325 white=76.79329346529505 black=76.79329346529505
+win_percent cp=350 white=78.39318121648355 black=78.39318121648355
+win_percent cp=375 white=79.91162424527937 black=79.91162424527937
+win_percent cp=400 white=81.34874545019301 black=81.34874545019301
+win_percent cp=425 white=82.70530585228923 black=82.70530585228923
+win_percent cp=450 white=83.9826268607404 black=83.9826268607404
+win_percent cp=475 white=85.18251137238009 black=85.18251137238009
+win_percent cp=500 white=86.30716599681827 black=86.30716599681827
+win_percent cp=525 white=87.35912627088476 black=87.35912627088476
+win_percent cp=550 white=88.34118629871756 black=88.34118629871756
+win_percent cp=575 white=89.25633384935145 black=89.25633384935145
+win_percent cp=600 white=90.1076915780842 black=90.1076915780842
+win_percent cp=625 white=90.89846472089855 black=90.89846472089855
+win_percent cp=650 white=91.63189534721607 black=91.63189534721607
+win_percent cp=675 white=92.31122304548612 black=92.31122304548612
+win_percent cp=700 white=92.939651755744 black=92.939651755744
+win_percent cp=725 white=93.52032234843844 black=93.52032234843844
+win_percent cp=750 white=94.05629047351269 black=94.05629047351269
+win_percent cp=775 white=94.55050916144496 black=94.55050916144496
+win_percent cp=800 white=95.00581564230478 black=95.00581564230478
+win_percent cp=825 white=95.4249218538664 black=95.4249218538664
+win_percent cp=850 white=95.81040813009304 black=95.81040813009304
+win_percent cp=875 white=96.16471959226058 black=96.16471959226058
+win_percent cp=900 white=96.49016480280658 black=96.49016480280658
+win_percent cp=925 white=96.78891628358934 black=96.78891628358934
+win_percent cp=950 white=97.06301254323373 black=97.06301254323373
+win_percent cp=975 white=97.31436130082864 black=97.31436130082864
+win_percent cp=1000 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1025 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1050 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1075 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1100 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1125 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1150 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1175 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1200 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1225 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1250 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1275 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1300 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1325 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1350 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1375 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1400 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1425 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1450 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1475 white=97.54474363414323 black=97.54474363414323
+win_percent cp=1500 white=97.54474363414323 black=97.54474363414323
+win_percent cp=-1073741824 white=2.4552563658567763 black=2.4552563658567763
+win_percent cp=1073741823 white=97.54474363414323 black=97.54474363414323
+win_percent mate=1 100.0
+win_percent mate=2 100.0
+win_percent mate=10 100.0
+win_percent mate=-1 0.0
+win_percent mate=-10 0.0
+win_percent mate=0 0.0
+move_accuracy White -400 -> -400: 100.0
+move_accuracy Black -400 -> -400: 100.0
+move_accuracy White -400 -> -410: 98.54868921360294
+move_accuracy Black -400 -> -390: 98.49214867161102
+move_accuracy White -400 -> -420: 96.21063982410921
+move_accuracy Black -400 -> -380: 95.98997515810775
+move_accuracy White -400 -> -430: 93.9801593696073
+move_accuracy Black -400 -> -370: 93.49582500822193
+move_accuracy White -400 -> -440: 91.85194896513818
+move_accuracy Black -400 -> -360: 91.01216250677561
+move_accuracy White -400 -> -450: 89.8209761257023
+move_accuracy Black -400 -> -350: 88.54144658528116
+move_accuracy White -400 -> -460: 87.88246256930996
+move_accuracy Black -400 -> -340: 86.0861212236717
+move_accuracy White -400 -> -470: 86.03187235900037
+move_accuracy Black -400 -> -330: 83.64860574590384
+move_accuracy White -400 -> -480: 84.26490040575554
+move_accuracy Black -400 -> -320: 81.23128508486919
+move_accuracy White -400 -> -490: 82.5774613488696
+move_accuracy Black -400 -> -310: 78.83650009485541
+move_accuracy White -400 -> -500: 80.96567882558965
+move_accuracy Black -400 -> -300: 76.4665379916489
+move_accuracy White -400 -> -510: 79.4258751376756
+move_accuracy Black -400 -> -290: 74.12362300119572
+move_accuracy White -400 -> -520: 77.9545613188895
+move_accuracy Black -400 -> -280: 71.8099072974759
+move_accuracy White -400 -> -530: 76.54842760427316
+move_accuracy Black -400 -> -270: 69.52746230886669
+move_accuracy White -400 -> -540: 75.2043342993682
+move_accuracy Black -400 -> -260: 67.27827046974988
+move_accuracy White -400 -> -550: 73.9193030452281
+move_accuracy Black -400 -> -250: 65.06421749046982
+move_accuracy White -400 -> -560: 72.690508473134
+move_accuracy Black -400 -> -240: 62.887085214001864
+move_accuracy White -400 -> -570: 71.51527024131121
+move_accuracy Black -400 -> -230: 60.74854512189686
+move_accuracy White -400 -> -580: 70.39104544462464
+move_accuracy Black -400 -> -220: 58.65015254531143
+move_accuracy White -400 -> -590: 69.3154213871671
+move_accuracy Black -400 -> -210: 56.59334162931026
+move_accuracy White -400 -> -600: 68.28610870682304
+move_accuracy Black -400 -> -200: 54.57942109026057
+move_accuracy White -400 -> -610: 67.30093484025778
+move_accuracy Black -400 -> -190: 52.609570797168644
+move_accuracy White -400 -> -620: 66.35783781632709
+move_accuracy Black -400 -> -180: 50.684839198388175
+move_accuracy White -400 -> -630: 65.45486036559987
+move_accuracy Black -400 -> -170: 48.80614160542203
+move_accuracy White -400 -> -640: 64.59014433351413
+move_accuracy Black -400 -> -160: 46.97425933572097
+move_accuracy White -400 -> -650: 63.761925384631446
+move_accuracy Black -400 -> -150: 45.189839706623275
+move_accuracy White -400 -> -660: 62.96852798549134
+move_accuracy Black -400 -> -140: 43.45339686305373
+move_accuracy White -400 -> -670: 62.20836065368781
+move_accuracy Black -400 -> -130: 41.76531341247753
+move_accuracy White -400 -> -680: 61.47991146097716
+move_accuracy Black -400 -> -120: 40.125842832037456
+move_accuracy White -400 -> -690: 60.78174377846873
+move_accuracy Black -400 -> -110: 38.53511260493416
+move_accuracy White -400 -> -700: 60.11249225223773
+move_accuracy Black -400 -> -100: 36.99312803606675
+move_accuracy White -400 -> -710: 59.47085899802336
+move_accuracy Black -400 -> -90: 35.4997766908338
+move_accuracy White -400 -> -720: 58.855610004026566
+move_accuracy Black -400 -> -80: 34.05483339588718
+move_accuracy White -400 -> -730: 58.265571731193305
+move_accuracy Black -400 -> -70: 32.65796573658991
+move_accuracy White -400 -> -740: 57.69962790075695
+move_accuracy Black -400 -> -60: 31.308739982984505
+move_accuracy White -400 -> -750: 57.156716459208326
+move_accuracy Black -400 -> -50: 30.006627374240203
+move_accuracy White -400 -> -760: 56.63582671126441
+move_accuracy Black -400 -> -40: 28.75101069079672
+move_accuracy White -400 -> -770: 56.13599661180786
+move_accuracy Black -400 -> -30: 27.54119104372194
+move_accuracy White -400 -> -780: 55.6563102081715
+move_accuracy Black -400 -> -20: 26.37639481208992
+move_accuracy White -400 -> -790: 55.195895224536066
+move_accuracy Black -400 -> -10: 25.255780661387185
+move_accuracy White -400 -> -800: 54.75392078060079
+move_accuracy Black -400 -> 0: 24.178446578978114
+move_accuracy White -400 -> -810: 54.32959523706509
+move_accuracy Black -400 -> 10: 23.14343686639776
+move_accuracy White -400 -> -820: 53.9221641608323
+move_accuracy Black -400 -> 20: 22.149749032584488
+move_accuracy White -400 -> -830: 53.53090840320457
+move_accuracy Black -400 -> 30: 21.196340536994462
+move_accuracy White -400 -> -840: 53.15514228468712
+move_accuracy Black -400 -> 40: 20.282135336739405
+move_accuracy White -400 -> -850: 52.79421188035528
+move_accuracy Black -400 -> 50: 19.406030197339025
+move_accuracy White -400 -> -860: 52.44749340006007
+move_accuracy Black -400 -> 60: 18.566900732268735
+move_accuracy White -400 -> -870: 52.11439165805799
+move_accuracy Black -400 -> 70: 17.763607142103556
+move_accuracy White -400 -> -880: 51.7943386269468
+move_accuracy Black -400 -> 80: 16.994999629613957
+move_accuracy White -400 -> -890: 51.486792071072635
+move_accuracy Black -400 -> 90: 16.259923472570424
+move_accuracy White -400 -> -900: 51.191234254843515
+move_accuracy Black -400 -> 100: 15.5572237411846
+move_accuracy White -400 -> -910: 50.9071707216417
+move_accuracy Black -400 -> 110: 14.88574965199211
+move_accuracy White -400 -> -920: 50.63412913927204
+move_accuracy Black -400 -> 120: 14.244358554512633
+move_accuracy White -400 -> -930: 50.37165820811604
+move_accuracy Black -400 -> 130: 13.631919551167655
+move_accuracy White -400 -> -940: 50.119326628381145
+move_accuracy Black -400 -> 140: 13.04731675466794
+move_accuracy White -400 -> -950: 49.87672212304459
+move_accuracy Black -400 -> 150: 12.489452190382558
+move_accuracy White -400 -> -960: 49.6434505132881
+move_accuracy Black -400 -> 160: 11.95724835406535
+move_accuracy White -400 -> -970: 49.41913484340721
+move_accuracy Black -400 -> 170: 11.449650437743728
+move_accuracy White -400 -> -980: 49.20341455235552
+move_accuracy Black -400 -> 180: 10.965628238580063
+move_accuracy White -400 -> -990: 48.99594468925174
+move_accuracy Black -400 -> 190: 10.504177767115351
+move_accuracy White -400 -> -1000: 48.79639517033382
+move_accuracy Black -400 -> 200: 10.064322572520219
+move_accuracy White -400 -> -1010: 48.79639517033382
+move_accuracy Black -400 -> 210: 9.645114803338771
+move_accuracy White -400 -> -1020: 48.79639517033382
+move_accuracy Black -400 -> 220: 9.245636022743678
+move_accuracy White -400 -> -1030: 48.79639517033382
+move_accuracy Black -400 -> 230: 8.86499779756205
+move_accuracy White -400 -> -1040: 48.79639517033382
+move_accuracy Black -400 -> 240: 8.502342080311188
+move_accuracy White -400 -> -1050: 48.79639517033382
+move_accuracy Black -400 -> 250: 8.156841403237
+move_accuracy White -400 -> -1060: 48.79639517033382
+move_accuracy Black -400 -> 260: 7.827698902907822
+move_accuracy White -400 -> -1070: 48.79639517033382
+move_accuracy Black -400 -> 270: 7.514148193314326
+move_accuracy White -400 -> -1080: 48.79639517033382
+move_accuracy Black -400 -> 280: 7.215453104692679
+move_accuracy White -400 -> -1090: 48.79639517033382
+move_accuracy Black -400 -> 290: 6.9309073044510905
+move_accuracy White -400 -> -1100: 48.79639517033382
+move_accuracy Black -400 -> 300: 6.659833815665418
+move_accuracy White -400 -> -1110: 48.79639517033382
+move_accuracy Black -400 -> 310: 6.401584447640139
+move_accuracy White -400 -> -1120: 48.79639517033382
+move_accuracy Black -400 -> 320: 6.1555391520293865
+move_accuracy White -400 -> -1130: 48.79639517033382
+move_accuracy Black -400 -> 330: 5.92110531699483
+move_accuracy White -400 -> -1140: 48.79639517033382
+move_accuracy Black -400 -> 340: 5.697717010860713
+move_accuracy White -400 -> -1150: 48.79639517033382
+move_accuracy Black -400 -> 350: 5.484834185723847
+move_accuracy White -400 -> -1160: 48.79639517033382
+move_accuracy Black -400 -> 360: 5.281941850498581
+move_accuracy White -400 -> -1170: 48.79639517033382
+move_accuracy Black -400 -> 370: 5.088549221933873
+move_accuracy White -400 -> -1180: 48.79639517033382
+move_accuracy Black -400 -> 380: 4.9041888612371025
+move_accuracy White -400 -> -1190: 48.79639517033382
+move_accuracy Black -400 -> 390: 4.7284158030838315
+move_accuracy White -400 -> -1200: 48.79639517033382
+move_accuracy Black -400 -> 400: 4.560806682987632
+move_accuracy White -400 -> -1210: 48.79639517033382
+move_accuracy Black -400 -> 410: 4.400958868251161
+move_accuracy White -400 -> -1220: 48.79639517033382
+move_accuracy Black -400 -> 420: 4.248489597021481
+move_accuracy White -400 -> -1230: 48.79639517033382
+move_accuracy Black -400 -> 430: 4.103035129327966
+move_accuracy White -400 -> -1240: 48.79639517033382
+move_accuracy Black -400 -> 440: 3.964249913390719
+move_accuracy White -400 -> -1250: 48.79639517033382
+move_accuracy Black -400 -> 450: 3.8318057699489456
+move_accuracy White -400 -> -1260: 48.79639517033382
+move_accuracy Black -400 -> 460: 3.7053910968714003
+move_accuracy White -400 -> -1270: 48.79639517033382
+move_accuracy Black -400 -> 470: 3.5847100958717677
+move_accuracy White -400 -> -1280: 48.79639517033382
+move_accuracy Black -400 -> 480: 3.4694820227587053
+move_accuracy White -400 -> -1290: 48.79639517033382
+move_accuracy Black -400 -> 490: 3.359440462300647
+move_accuracy White -400 -> -1300: 48.79639517033382
+move_accuracy Black -400 -> 500: 3.254332628475784
+move_accuracy White -400 -> -1310: 48.79639517033382
+move_accuracy Black -400 -> 510: 3.1539186906060337
+move_accuracy White -400 -> -1320: 48.79639517033382
+move_accuracy Black -400 -> 520: 3.0579711256364774
+move_accuracy White -400 -> -1330: 48.79639517033382
+move_accuracy Black -400 -> 530: 2.966274096616287
+move_accuracy White -400 -> -1340: 48.79639517033382
+move_accuracy Black -400 -> 540: 2.8786228572607646
+move_accuracy White -400 -> -1350: 48.79639517033382
+move_accuracy Black -400 -> 550: 2.7948231823238148
+move_accuracy White -400 -> -1360: 48.79639517033382
+move_accuracy Black -400 -> 560: 2.7146908233838927
+move_accuracy White -400 -> -1370: 48.79639517033382
+move_accuracy Black -400 -> 570: 2.6380509895409974
+move_accuracy White -400 -> -1380: 48.79639517033382
+move_accuracy Black -400 -> 580: 2.5647378524364584
+move_accuracy White -400 -> -1390: 48.79639517033382
+move_accuracy Black -400 -> 590: 2.4945940749377407
+move_accuracy White -400 -> -1400: 48.79639517033382
+move_accuracy Black -400 -> 600: 2.427470362776333
+move_accuracy White 0 -> 0: 100.0
+move_accuracy Black 0 -> 0: 100.0
+move_accuracy White 0 -> -10: 96.94685266933497
+move_accuracy Black 0 -> 10: 96.94685266933497
+move_accuracy White 0 -> -20: 93.05563387499404
+move_accuracy Black 0 -> 20: 93.0556338749941
+move_accuracy White 0 -> -30: 89.32214642502973
+move_accuracy Black 0 -> 30: 89.32214642502973
+move_accuracy White 0 -> -40: 85.74217660345586
+move_accuracy Black 0 -> 40: 85.74217660345586
+move_accuracy White 0 -> -50: 82.31140421372969
+move_accuracy Black 0 -> 50: 82.31140421372969
+move_accuracy White 0 -> -60: 79.02542622923895
+move_accuracy Black 0 -> 60: 79.02542622923895
+move_accuracy White 0 -> -70: 75.87977926742693
+move_accuracy Black 0 -> 70: 75.87977926742693
+move_accuracy White 0 -> -80: 72.86996079496578
+move_accuracy Black 0 -> 80: 72.86996079496576
+move_accuracy White 0 -> -90: 69.99144899253874
+move_accuracy Black 0 -> 90: 69.99144899253874
+move_accuracy White 0 -> -100: 67.2397212280418
+move_accuracy Black 0 -> 100: 67.23972122804182
+move_accuracy White 0 -> -110: 64.61027110611377
+move_accuracy Black 0 -> 110: 64.61027110611377
+move_accuracy White 0 -> -120: 62.09862407964523
+move_accuracy Black 0 -> 120: 62.09862407964523
+move_accuracy White 0 -> -130: 59.700351625148016
+move_accuracy Black 0 -> 130: 59.70035162514803
+move_accuracy White 0 -> -140: 57.41108399847866
+move_accuracy Black 0 -> 140: 57.411083998478674
+move_accuracy White 0 -> -150: 55.22652160033226
+move_accuracy Black 0 -> 150: 55.226521600332255
+move_accuracy White 0 -> -160: 53.14244499213764
+move_accuracy Black 0 -> 160: 53.14244499213762
+move_accuracy White 0 -> -170: 51.15472361249745
+move_accuracy Black 0 -> 170: 51.15472361249747
+move_accuracy White 0 -> -180: 49.25932325216887
+move_accuracy Black 0 -> 180: 49.25932325216884
+move_accuracy White 0 -> -190: 47.45231235184382
+move_accuracy Black 0 -> 190: 47.45231235184382
+move_accuracy White 0 -> -200: 45.72986719174874
+move_accuracy Black 0 -> 200: 45.72986719174874
+move_accuracy White 0 -> -210: 44.08827604545009
+move_accuracy Black 0 -> 210: 44.0882760454501
+move_accuracy White 0 -> -220: 42.52394237234194
+move_accuracy Black 0 -> 220: 42.52394237234194
+move_accuracy White 0 -> -230: 41.0333871242341
+move_accuracy Black 0 -> 230: 41.033387124234075
+move_accuracy White 0 -> -240: 39.61325024137991
+move_accuracy Black 0 -> 240: 39.613250241379895
+move_accuracy White 0 -> -250: 38.260291412318495
+move_accuracy Black 0 -> 250: 38.260291412318495
+move_accuracy White 0 -> -260: 36.9713901701826
+move_accuracy Black 0 -> 260: 36.97139017018261
+move_accuracy White 0 -> -270: 35.743545395765864
+move_accuracy Black 0 -> 270: 35.74354539576586
+move_accuracy White 0 -> -280: 34.573874294770675
+move_accuracy Black 0 -> 280: 34.57387429477071
+move_accuracy White 0 -> -290: 33.459610913380764
+move_accuracy Black 0 -> 290: 33.45961091338076
+move_accuracy White 0 -> -300: 32.39810425271999
+move_accuracy Black 0 -> 300: 32.39810425271999
+move_accuracy White 0 -> -310: 31.386816038965456
+move_accuracy Black 0 -> 310: 31.38681603896547
+move_accuracy White 0 -> -320: 30.423318201958004
+move_accuracy Black 0 -> 320: 30.42331820195802
+move_accuracy White 0 -> -330: 29.505290111169003
+move_accuracy Black 0 -> 330: 29.505290111169003
+move_accuracy White 0 -> -340: 28.630515613901313
+move_accuracy Black 0 -> 340: 28.630515613901295
+move_accuracy White 0 -> -350: 27.796879916676275
+move_accuracy Black 0 -> 350: 27.796879916676275
+move_accuracy White 0 -> -360: 27.00236634693015
+move_accuracy Black 0 -> 360: 27.002366346930156
+move_accuracy White 0 -> -370: 26.24505302845053
+move_accuracy Black 0 -> 370: 26.24505302845052
+move_accuracy White 0 -> -380: 25.52310950044961
+move_accuracy Black 0 -> 380: 25.523109500449618
+move_accuracy White 0 -> -390: 24.83479330682165
+move_accuracy Black 0 -> 390: 24.83479330682165
+move_accuracy White 0 -> -400: 24.17844657897812
+move_accuracy Black 0 -> 400: 24.178446578978114
+move_accuracy White 0 -> -410: 23.552492632707143
+move_accuracy Black 0 -> 410: 23.55249263270714
+move_accuracy White 0 -> -420: 22.95543259676845
+move_accuracy Black 0 -> 420: 22.95543259676846
+move_accuracy White 0 -> -430: 22.385842088411476
+move_accuracy Black 0 -> 430: 22.385842088411476
+move_accuracy White 0 -> -440: 21.842367948691702
+move_accuracy Black 0 -> 440: 21.842367948691702
+move_accuracy White 0 -> -450: 21.323725048352173
+move_accuracy Black 0 -> 450: 21.323725048352184
+move_accuracy White 0 -> -460: 20.828693173128244
+move_accuracy Black 0 -> 460: 20.828693173128244
+move_accuracy White 0 -> -470: 20.356113995613743
+move_accuracy Black 0 -> 470: 20.35611399561375
+move_accuracy White 0 -> -480: 19.904888139287642
+move_accuracy Black 0 -> 480: 19.904888139287642
+move_accuracy White 0 -> -490: 19.473972338930306
+move_accuracy Black 0 -> 490: 19.473972338930306
+move_accuracy White 0 -> -500: 19.062376700446695
+move_accuracy Black 0 -> 500: 19.062376700446702
+move_accuracy White 0 -> -510: 18.669162062049534
+move_accuracy Black 0 -> 510: 18.669162062049534
+move_accuracy White 0 -> -520: 18.293437457826457
+move_accuracy Black 0 -> 520: 18.293437457826457
+move_accuracy White 0 -> -530: 17.934357683910637
+move_accuracy Black 0 -> 530: 17.934357683910626
+move_accuracy White 0 -> -540: 17.59112096678325
+move_accuracy Black 0 -> 540: 17.59112096678325
+move_accuracy White 0 -> -550: 17.262966732648202
+move_accuracy Black 0 -> 550: 17.2629667326482
+move_accuracy White 0 -> -560: 16.94917347632412
+move_accuracy Black 0 -> 560: 16.94917347632412
+move_accuracy White 0 -> -570: 16.649056727686666
+move_accuracy Black 0 -> 570: 16.64905672768666
+move_accuracy White 0 -> -580: 16.36196711335726
+move_accuracy Black 0 -> 580: 16.36196711335726
+move_accuracy White 0 -> -590: 16.087288511062564
+move_accuracy Black 0 -> 590: 16.087288511062564
+move_accuracy White 0 -> -600: 15.824436293876744
+move_accuracy Black 0 -> 600: 15.82443629387674
+move_accuracy White 0 -> -610: 15.572855661397167
+move_accuracy Black 0 -> 610: 15.572855661397163
+move_accuracy White 0 -> -620: 15.332020054787655
+move_accuracy Black 0 -> 620: 15.332020054787655
+move_accuracy White 0 -> -630: 15.101429652546507
+move_accuracy Black 0 -> 630: 15.101429652546507
+move_accuracy White 0 -> -640: 14.880609943812438
+move_accuracy Black 0 -> 640: 14.880609943812441
+move_accuracy White 0 -> -650: 14.669110376007296
+move_accuracy Black 0 -> 650: 14.669110376007296
+move_accuracy White 0 -> -660: 14.46650307362399
+move_accuracy Black 0 -> 660: 14.466503073623997
+move_accuracy White 0 -> -670: 14.272381624998687
+move_accuracy Black 0 -> 670: 14.272381624998687
+move_accuracy White 0 -> -680: 14.086359933954125
+move_accuracy Black 0 -> 680: 14.086359933954121
+move_accuracy White 0 -> -690: 13.908071133262887
+move_accuracy Black 0 -> 690: 13.90807113326288
+move_accuracy White 0 -> -700: 13.73716655695279
+move_accuracy Black 0 -> 700: 13.737166556952797
+move_accuracy White 0 -> -710: 13.57331476855937
+move_accuracy Black 0 -> 710: 13.57331476855937
+move_accuracy White 0 -> -720: 13.416200642520092
+move_accuracy Black 0 -> 720: 13.416200642520089
+move_accuracy White 0 -> -730: 13.265524495999802
+move_accuracy Black 0 -> 730: 13.265524495999795
+move_accuracy White 0 -> -740: 13.121001268535913
+move_accuracy Black 0 -> 740: 13.12100126853592
+move_accuracy White 0 -> -750: 12.98235974699272
+move_accuracy Black 0 -> 750: 12.98235974699272
+move_accuracy White 0 -> -760: 12.849341833416979
+move_accuracy Black 0 -> 760: 12.849341833416975
+move_accuracy White 0 -> -770: 12.721701853489357
+move_accuracy Black 0 -> 770: 12.721701853489364
+move_accuracy White 0 -> -780: 12.599205903368965
+move_accuracy Black 0 -> 780: 12.599205903368976
+move_accuracy White 0 -> -790: 12.481631232828917
+move_accuracy Black 0 -> 790: 12.481631232828935
+move_accuracy White 0 -> -800: 12.368765662680666
+move_accuracy Black 0 -> 800: 12.368765662680666
+move_accuracy White 0 -> -810: 12.260407034581721
+move_accuracy Black 0 -> 810: 12.260407034581721
+move_accuracy White 0 -> -820: 12.156362691416344
+move_accuracy Black 0 -> 820: 12.15636269141634
+move_accuracy White 0 -> -830: 12.056448986530487
+move_accuracy Black 0 -> 830: 12.056448986530487
+move_accuracy White 0 -> -840: 11.960490820191172
+move_accuracy Black 0 -> 840: 11.960490820191168
+move_accuracy White 0 -> -850: 11.868321201726268
+move_accuracy Black 0 -> 850: 11.868321201726264
+move_accuracy White 0 -> -860: 11.779780835882889
+move_accuracy Black 0 -> 860: 11.779780835882882
+move_accuracy White 0 -> -870: 11.694717732021736
+move_accuracy Black 0 -> 870: 11.694717732021736
+move_accuracy White 0 -> -880: 11.612986834840427
+move_accuracy Black 0 -> 880: 11.612986834840424
+move_accuracy White 0 -> -890: 11.534449675391109
+move_accuracy Black 0 -> 890: 11.534449675391116
+move_accuracy White 0 -> -900: 11.45897404122671
+move_accuracy Black 0 -> 900: 11.45897404122671
+move_accuracy White 0 -> -910: 11.386433664575787
+move_accuracy Black 0 -> 910: 11.38643366457579
+move_accuracy White 0 -> -920: 11.316707927508407
+move_accuracy Black 0 -> 920: 11.316707927508418
+move_accuracy White 0 -> -930: 11.249681583115063
+move_accuracy Black 0 -> 930: 11.249681583115063
+move_accuracy White 0 -> -940: 11.185244491776448
+move_accuracy Black 0 -> 940: 11.18524449177644
+move_accuracy White 0 -> -950: 11.123291371655881
+move_accuracy Black 0 -> 950: 11.123291371655881
+move_accuracy White 0 -> -960: 11.063721562596015
+move_accuracy Black 0 -> 960: 11.063721562596015
+move_accuracy White 0 -> -970: 11.006438802649825
+move_accuracy Black 0 -> 970: 11.006438802649814
+move_accuracy White 0 -> -980: 10.951351016520583
+move_accuracy Black 0 -> 980: 10.951351016520583
+move_accuracy White 0 -> -990: 10.898370115228438
+move_accuracy Black 0 -> 990: 10.898370115228435
+move_accuracy White 0 -> -1000: 10.847411806361194
+move_accuracy Black 0 -> 1000: 10.84741180636119
+move_accuracy White 400 -> 400: 100.0
+move_accuracy Black 400 -> 400: 100.0
+move_accuracy White 400 -> 390: 98.49214867161102
+move_accuracy Black 400 -> 410: 98.54868921360293
+move_accuracy White 400 -> 380: 95.98997515810775
+move_accuracy Black 400 -> 420: 96.21063982410925
+move_accuracy White 400 -> 370: 93.49582500822198
+move_accuracy Black 400 -> 430: 93.98015936960732
+move_accuracy White 400 -> 360: 91.01216250677561
+move_accuracy Black 400 -> 440: 91.85194896513819
+move_accuracy White 400 -> 350: 88.54144658528116
+move_accuracy Black 400 -> 450: 89.82097612570234
+move_accuracy White 400 -> 340: 86.08612122367175
+move_accuracy Black 400 -> 460: 87.88246256930998
+move_accuracy White 400 -> 330: 83.64860574590384
+move_accuracy Black 400 -> 470: 86.03187235900045
+move_accuracy White 400 -> 320: 81.23128508486919
+move_accuracy Black 400 -> 480: 84.26490040575555
+move_accuracy White 400 -> 310: 78.83650009485537
+move_accuracy Black 400 -> 490: 82.57746134886962
+move_accuracy White 400 -> 300: 76.4665379916489
+move_accuracy Black 400 -> 500: 80.96567882558969
+move_accuracy White 400 -> 290: 74.12362300119572
+move_accuracy Black 400 -> 510: 79.42587513767562
+move_accuracy White 400 -> 280: 71.8099072974758
+move_accuracy Black 400 -> 520: 77.95456131888952
+move_accuracy White 400 -> 270: 69.52746230886669
+move_accuracy Black 400 -> 530: 76.54842760427313
+move_accuracy White 400 -> 260: 67.27827046974984
+move_accuracy Black 400 -> 540: 75.20433429936821
+move_accuracy White 400 -> 250: 65.06421749046982
+move_accuracy Black 400 -> 550: 73.91930304522809
+move_accuracy White 400 -> 240: 62.88708521400189
+move_accuracy Black 400 -> 560: 72.69050847313402
+move_accuracy White 400 -> 230: 60.748545121896896
+move_accuracy Black 400 -> 570: 71.5152702413112
+move_accuracy White 400 -> 220: 58.65015254531143
+move_accuracy Black 400 -> 580: 70.39104544462464
+move_accuracy White 400 -> 210: 56.59334162931026
+move_accuracy Black 400 -> 590: 69.31542138716712
+move_accuracy White 400 -> 200: 54.57942109026057
+move_accuracy Black 400 -> 600: 68.28610870682303
+move_accuracy White 400 -> 190: 52.609570797168644
+move_accuracy Black 400 -> 610: 67.30093484025777
+move_accuracy White 400 -> 180: 50.6848391983882
+move_accuracy Black 400 -> 620: 66.3578378163271
+move_accuracy White 400 -> 170: 48.80614160542199
+move_accuracy Black 400 -> 630: 65.45486036559987
+move_accuracy White 400 -> 160: 46.97425933572097
+move_accuracy Black 400 -> 640: 64.59014433351416
+move_accuracy White 400 -> 150: 45.18983970662328
+move_accuracy Black 400 -> 650: 63.76192538463146
+move_accuracy White 400 -> 140: 43.45339686305372
+move_accuracy Black 400 -> 660: 62.96852798549137
+move_accuracy White 400 -> 130: 41.76531341247751
+move_accuracy Black 400 -> 670: 62.20836065368781
+move_accuracy White 400 -> 120: 40.125842832037456
+move_accuracy Black 400 -> 680: 61.47991146097715
+move_accuracy White 400 -> 110: 38.53511260493418
+move_accuracy Black 400 -> 690: 60.78174377846872
+move_accuracy White 400 -> 100: 36.993128036066736
+move_accuracy Black 400 -> 700: 60.112492252237764
+move_accuracy White 400 -> 90: 35.4997766908338
+move_accuracy Black 400 -> 710: 59.47085899802338
+move_accuracy White 400 -> 80: 34.054833395887194
+move_accuracy Black 400 -> 720: 58.85561000402655
+move_accuracy White 400 -> 70: 32.65796573658991
+move_accuracy Black 400 -> 730: 58.26557173119328
+move_accuracy White 400 -> 60: 31.308739982984505
+move_accuracy Black 400 -> 740: 57.699627900756994
+move_accuracy White 400 -> 50: 30.006627374240203
+move_accuracy Black 400 -> 750: 57.15671645920834
+move_accuracy White 400 -> 40: 28.75101069079672
+move_accuracy Black 400 -> 760: 56.63582671126439
+move_accuracy White 400 -> 30: 27.54119104372194
+move_accuracy Black 400 -> 770: 56.1359966118079
+move_accuracy White 400 -> 20: 26.376394812089902
+move_accuracy Black 400 -> 780: 55.65631020817154
+move_accuracy White 400 -> 10: 25.255780661387185
+move_accuracy Black 400 -> 790: 55.19589522453612
+move_accuracy White 400 -> 0: 24.178446578978114
+move_accuracy Black 400 -> 800: 54.75392078060079
+move_accuracy White 400 -> -10: 23.14343686639776
+move_accuracy Black 400 -> 810: 54.3295952370651
+move_accuracy White 400 -> -20: 22.14974903258447
+move_accuracy Black 400 -> 820: 53.9221641608323
+move_accuracy White 400 -> -30: 21.196340536994462
+move_accuracy Black 400 -> 830: 53.530908403204585
+move_accuracy White 400 -> -40: 20.282135336739405
+move_accuracy Black 400 -> 840: 53.15514228468711
+move_accuracy White 400 -> -50: 19.406030197339025
+move_accuracy Black 400 -> 850: 52.79421188035527
+move_accuracy White 400 -> -60: 18.566900732268735
+move_accuracy Black 400 -> 860: 52.44749340006007
+move_accuracy White 400 -> -70: 17.763607142103556
+move_accuracy Black 400 -> 870: 52.11439165805798
+move_accuracy White 400 -> -80: 16.99499962961396
+move_accuracy Black 400 -> 880: 51.79433862694678
+move_accuracy White 400 -> -90: 16.259923472570424
+move_accuracy Black 400 -> 890: 51.486792071072664
+move_accuracy White 400 -> -100: 15.557223741184593
+move_accuracy Black 400 -> 900: 51.19123425484353
+move_accuracy White 400 -> -110: 14.885749651992114
+move_accuracy Black 400 -> 910: 50.90717072164172
+move_accuracy White 400 -> -120: 14.244358554512633
+move_accuracy Black 400 -> 920: 50.63412913927208
+move_accuracy White 400 -> -130: 13.631919551167648
+move_accuracy Black 400 -> 930: 50.37165820811605
+move_accuracy White 400 -> -140: 13.047316754667932
+move_accuracy Black 400 -> 940: 50.119326628381124
+move_accuracy White 400 -> -150: 12.489452190382561
+move_accuracy Black 400 -> 950: 49.8767221230446
+move_accuracy White 400 -> -160: 11.957248354065353
+move_accuracy Black 400 -> 960: 49.643450513288116
+move_accuracy White 400 -> -170: 11.449650437743724
+move_accuracy Black 400 -> 970: 49.419134843407164
+move_accuracy White 400 -> -180: 10.96562823858007
+move_accuracy Black 400 -> 980: 49.203414552355525
+move_accuracy White 400 -> -190: 10.504177767115351
+move_accuracy Black 400 -> 990: 48.995944689251736
+move_accuracy White 400 -> -200: 10.064322572520219
+move_accuracy Black 400 -> 1000: 48.79639517033381
+move_accuracy White 400 -> -210: 9.645114803338771
+move_accuracy Black 400 -> 1010: 48.79639517033381
+move_accuracy White 400 -> -220: 9.245636022743678
+move_accuracy Black 400 -> 1020: 48.79639517033381
+move_accuracy White 400 -> -230: 8.864997797562054
+move_accuracy Black 400 -> 1030: 48.79639517033381
+move_accuracy White 400 -> -240: 8.502342080311195
+move_accuracy Black 400 -> 1040: 48.79639517033381
+move_accuracy White 400 -> -250: 8.156841403237
+move_accuracy Black 400 -> 1050: 48.79639517033381
+move_accuracy White 400 -> -260: 7.827698902907822
+move_accuracy Black 400 -> 1060: 48.79639517033381
+move_accuracy White 400 -> -270: 7.514148193314326
+move_accuracy Black 400 -> 1070: 48.79639517033381
+move_accuracy White 400 -> -280: 7.2154531046926715
+move_accuracy Black 400 -> 1080: 48.79639517033381
+move_accuracy White 400 -> -290: 6.930907304451094
+move_accuracy Black 400 -> 1090: 48.79639517033381
+move_accuracy White 400 -> -300: 6.659833815665418
+move_accuracy Black 400 -> 1100: 48.79639517033381
+move_accuracy White 400 -> -310: 6.401584447640132
+move_accuracy Black 400 -> 1110: 48.79639517033381
+move_accuracy White 400 -> -320: 6.155539152029385
+move_accuracy Black 400 -> 1120: 48.79639517033381
+move_accuracy White 400 -> -330: 5.92110531699483
+move_accuracy Black 400 -> 1130: 48.79639517033381
+move_accuracy White 400 -> -340: 5.69771701086072
+move_accuracy Black 400 -> 1140: 48.79639517033381
+move_accuracy White 400 -> -350: 5.484834185723847
+move_accuracy Black 400 -> 1150: 48.79639517033381
+move_accuracy White 400 -> -360: 5.281941850498581
+move_accuracy Black 400 -> 1160: 48.79639517033381
+move_accuracy White 400 -> -370: 5.088549221933875
+move_accuracy Black 400 -> 1170: 48.79639517033381
+move_accuracy White 400 -> -380: 4.9041888612371025
+move_accuracy Black 400 -> 1180: 48.79639517033381
+move_accuracy White 400 -> -390: 4.7284158030838315
+move_accuracy Black 400 -> 1190: 48.79639517033381
+move_accuracy White 400 -> -400: 4.560806682987632
+move_accuracy Black 400 -> 1200: 48.79639517033381
+move_accuracy White 400 -> -410: 4.400958868251161
+move_accuracy Black 400 -> 1210: 48.79639517033381
+move_accuracy White 400 -> -420: 4.248489597021479
+move_accuracy Black 400 -> 1220: 48.79639517033381
+move_accuracy White 400 -> -430: 4.103035129327966
+move_accuracy Black 400 -> 1230: 48.79639517033381
+move_accuracy White 400 -> -440: 3.964249913390719
+move_accuracy Black 400 -> 1240: 48.79639517033381
+move_accuracy White 400 -> -450: 3.8318057699489456
+move_accuracy Black 400 -> 1250: 48.79639517033381
+move_accuracy White 400 -> -460: 3.7053910968714003
+move_accuracy Black 400 -> 1260: 48.79639517033381
+move_accuracy White 400 -> -470: 3.584710095871765
+move_accuracy Black 400 -> 1270: 48.79639517033381
+move_accuracy White 400 -> -480: 3.4694820227587053
+move_accuracy Black 400 -> 1280: 48.79639517033381
+move_accuracy White 400 -> -490: 3.359440462300647
+move_accuracy Black 400 -> 1290: 48.79639517033381
+move_accuracy White 400 -> -500: 3.254332628475784
+move_accuracy Black 400 -> 1300: 48.79639517033381
+move_accuracy White 400 -> -510: 3.1539186906060337
+move_accuracy Black 400 -> 1310: 48.79639517033381
+move_accuracy White 400 -> -520: 3.0579711256364774
+move_accuracy Black 400 -> 1320: 48.79639517033381
+move_accuracy White 400 -> -530: 2.9662740966162895
+move_accuracy Black 400 -> 1330: 48.79639517033381
+move_accuracy White 400 -> -540: 2.8786228572607646
+move_accuracy Black 400 -> 1340: 48.79639517033381
+move_accuracy White 400 -> -550: 2.7948231823238148
+move_accuracy Black 400 -> 1350: 48.79639517033381
+move_accuracy White 400 -> -560: 2.7146908233838927
+move_accuracy Black 400 -> 1360: 48.79639517033381
+move_accuracy White 400 -> -570: 2.6380509895409974
+move_accuracy Black 400 -> 1370: 48.79639517033381
+move_accuracy White 400 -> -580: 2.5647378524364584
+move_accuracy Black 400 -> 1380: 48.79639517033381
+move_accuracy White 400 -> -590: 2.4945940749377407
+move_accuracy Black 400 -> 1390: 48.79639517033381
+move_accuracy White 400 -> -600: 2.427470362776333
+move_accuracy Black 400 -> 1400: 48.79639517033381
+game_accuracy White []: (None, None)
+game_accuracy Black []: (None, None)
+game_accuracy White [50.0]: (None, None)
+game_accuracy Black [50.0]: (None, None)
+game_accuracy White [50.0, 60.0]: (Some(100.0), None)
+game_accuracy Black [50.0, 60.0]: (None, Some(64.57982845372067))
+game_accuracy White [50.0, 52.0, 48.0, 90.0, 10.0, 55.0, 55.0]: (Some(100.0), Some(100.0))
+game_accuracy Black [50.0, 52.0, 48.0, 90.0, 10.0, 55.0, 55.0]: (Some(9.434370368669022), Some(17.58545594418597))
+game_accuracy White [99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 50.0]: (Some(0.5), Some(1.425649642527968))
+game_accuracy Black [99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 99.0, 1.0, 50.0]: (Some(100.0), Some(100.0))
+game_accuracy White [50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]: (Some(100.0), Some(100.0))
+game_accuracy Black [50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0, 50.0]: (Some(100.0), Some(100.0))

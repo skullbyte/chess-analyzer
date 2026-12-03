@@ -1,0 +1,31 @@
+Stockfish 19 by the Stockfish developers (see AUTHORS file)
+id name Stockfish 19
+uciok
+info string Available processors: 0-7
+info string NNUE evaluation using nn-1a298aa575a0.nnue (109MiB, (86896, 1024, 32, 32, 1))
+info depth 1 seldepth 3 multipv 1 score mate 1 nodes 91 nps 91000 hashfull 0 tbhits 0 time 1 pv h5f7
+info depth 1 seldepth 3 multipv 2 score cp -52 nodes 91 nps 91000 hashfull 0 tbhits 0 time 1 pv c4f7 e8e7
+info depth 3 seldepth 6 multipv 2 score cp -123 nodes 309 nps 309000 hashfull 0 tbhits 0 time 1 pv h5e2 d7d5 e4d5 f6d5
+info depth 6 seldepth 11 multipv 2 score cp -192 nodes 709 nps 709000 hashfull 0 tbhits 0 time 1 pv h5g5 f6e4 g5d8 c6d8
+bestmove h5f7
+bestmove e2e4 ponder e7e5
+bestmove (none)
+info depth 0 score mate 0
+info depth 3 score mate -2 pv a1a2 h8h7
+info depth 18 seldepth 25 multipv 1 score cp 35 lowerbound nodes 1000 pv e2e4
+info depth 18 seldepth 25 multipv 1 score cp 20 upperbound nodes 1000 pv d2d4
+info depth 10 score cp 15
+info depth 10 score cp 15 pv
+info depth 7 seldepth 9 multipv 3 score cp -100000 pv a2a3
+info depth 5 multipv 2 score cp 12 wdl 400 500 100 pv g1f3
+info currmove e2e4 currmovenumber 1
+info depth abc score cp 1
+info depth 5 score cp
+info depth 5 score wdl 1 2 3
+info depth 5 score cp 2147483648 pv e2e4
+info depth 4294967296 score cp 1
+info  depth  5  score  cp  7  pv  e2e4
+info depth 9 multipv x score cp 3 pv e2e4
+info score cp 30 pv e2e4
+
+garbage line
