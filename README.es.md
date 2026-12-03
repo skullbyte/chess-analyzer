@@ -2,6 +2,10 @@
 
 [English](README.md) | **Español**
 
+[![ci](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml)
+
+Código abierto (MIT), sin código minificado y probado en cada cambio. Cómo comprobar lo que hace: [SECURITY.md](SECURITY.md) (en inglés).
+
 **Revisión de partidas de ajedrez gratis y privada.**
 Escribe tu usuario de chess.com o de Lichess (o pega cualquier partida) y te
 dice qué jugadas fueron brillantes, cuáles fueron errores y con qué precisión

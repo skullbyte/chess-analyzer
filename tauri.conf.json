@@ -6,11 +6,18 @@
   "build": {},
   "app": {
     "windows": [],
-    "security": { "csp": null }
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://lichess1.org; media-src 'self' https://lichess1.org; connect-src 'self' http://127.0.0.1:8080; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+    }
   },
   "bundle": {
     "active": true,
-    "targets": ["appimage", "deb", "nsis", "dmg"],
+    "targets": [
+      "appimage",
+      "deb",
+      "nsis",
+      "dmg"
+    ],
     "category": "BoardGame",
     "shortDescription": "Free, private chess game review",
     "icon": [

@@ -2,6 +2,10 @@
 
 **English** | [Español](README.es.md)
 
+[![ci](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml)
+
+Open source (MIT), no minified code, tested on every change. How to check what it does: [SECURITY.md](SECURITY.md).
+
 **A free, private game review for chess.**
 Type your chess.com or Lichess username (or paste any game), and it tells you
 which moves were brilliant, which were mistakes, and how accurately each side

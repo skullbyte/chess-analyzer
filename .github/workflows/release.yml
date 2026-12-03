@@ -8,14 +8,17 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Read-only by default; only the build job below may write (to attach files to a release).
 permissions:
-  contents: write
+  contents: read
 
 env:
   STOCKFISH_TAG: sf_19
 
 jobs:
   build:
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -34,8 +37,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # Actions are pinned to an exact commit so they can't change under us.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
 
       - name: Get Stockfish
         env:
@@ -91,16 +97,21 @@ jobs:
           find target/release/bundle -maxdepth 2 -type f \
             \( -name '*.AppImage' -o -name '*.deb' -o -name '*-setup.exe' -o -name '*.dmg' \) \
             -exec cp {} dist/ \;
-          ls -l dist
+          # Fingerprints: anyone can check a download wasn't changed (sha256sum -c).
+          cd dist
+          if command -v sha256sum >/dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
+          $sum -- * > "SHA256SUMS-${{ matrix.name }}.txt"
+          cat "SHA256SUMS-${{ matrix.name }}.txt"
+          cd ..
           echo "ASSET=dist/*" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.name }}
           path: ${{ env.ASSET }}
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: ${{ env.ASSET }}

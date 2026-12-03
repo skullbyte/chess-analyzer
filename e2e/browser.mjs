@@ -109,6 +109,10 @@ try {
   await page(HELPERS);
 
   // 1. Start-up
+  await check("page is sent with a strict security policy", `
+    const res = await fetch("/");
+    const csp = res.headers.get("content-security-policy") || "";
+    return csp.includes("script-src 'self'") && res.headers.get("x-content-type-options") === "nosniff";`);
   await check("board is drawn on load (64 squares)", `return document.querySelectorAll("#board .sq").length === 64;`);
   await check("first visit: no username, nothing loads by itself", `
     await __t.sleep(1500);

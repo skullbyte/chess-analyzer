@@ -174,6 +174,8 @@ pub fn serve(open: bool) -> Result<(), BoxError> {
     runtime.block_on(async {
         let app = Router::new()
             .route("/", get(page))
+            .route("/app.css", get(styles))
+            .route("/app.js", get(script))
             .route("/api/games", get(games))
             .route("/api/pgn", post(pgn))
             .route("/api/analyse", post(analyse))
@@ -184,6 +186,7 @@ pub fn serve(open: bool) -> Result<(), BoxError> {
             .route("/api/move", post(player_move))
             .route("/api/engine-move", post(engine_reply))
             .layer(middleware::from_fn(local_only))
+            .layer(middleware::from_fn(strict_headers))
             .with_state(Shared::default());
         let listener = tokio::net::TcpListener::bind(ADDRESS).await?;
         println!("chess-analyzer running on http://{ADDRESS}");
@@ -219,6 +222,46 @@ async fn local_only(request: Request, next: Next) -> Result<Response, StatusCode
 
 async fn page() -> Html<&'static str> {
     Html(include_str!("../static/index.html"))
+}
+
+async fn styles() -> ([(header::HeaderName, &'static str); 1], &'static str) {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        include_str!("../static/app.css"),
+    )
+}
+
+async fn script() -> ([(header::HeaderName, &'static str); 1], &'static str) {
+    (
+        [(header::CONTENT_TYPE, "text/javascript; charset=utf-8")],
+        include_str!("../static/app.js"),
+    )
+}
+
+/// Sent with every response. The page may only run its own script and style
+/// files; images and sounds may also come from Lichess (lichess1.org).
+const SECURITY_HEADERS: [(&str, &str); 4] = [
+    (
+        "content-security-policy",
+        "default-src 'self'; script-src 'self'; style-src 'self'; \
+         img-src 'self' https://lichess1.org; media-src 'self' https://lichess1.org; \
+         connect-src 'self'; object-src 'none'; base-uri 'none'; \
+         frame-ancestors 'none'; form-action 'self'",
+    ),
+    ("x-content-type-options", "nosniff"),
+    ("referrer-policy", "no-referrer"),
+    ("x-frame-options", "DENY"),
+];
+
+async fn strict_headers(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    for (name, value) in SECURITY_HEADERS {
+        response.headers_mut().insert(
+            header::HeaderName::from_static(name),
+            header::HeaderValue::from_static(value),
+        );
+    }
+    response
 }
 
 #[derive(Deserialize)]
@@ -675,6 +718,41 @@ async fn engine_reply(Json(request): Json<EngineRequest>) -> Result<Json<Played>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn page_runs_only_its_own_code() {
+        let csp = SECURITY_HEADERS
+            .iter()
+            .find(|(name, _)| *name == "content-security-policy")
+            .map(|(_, value)| *value)
+            .unwrap();
+        assert!(csp.contains("default-src 'self'"));
+        assert!(csp.contains("script-src 'self';"));
+        assert!(!csp.contains("unsafe-inline") && !csp.contains("unsafe-eval"));
+        assert!(csp.contains("frame-ancestors 'none'"));
+        // The only outside site: Lichess's piece images and sounds.
+        let outside: Vec<&str> = csp
+            .split_whitespace()
+            .filter(|w| w.starts_with("https://"))
+            .map(|w| w.trim_end_matches(';'))
+            .collect();
+        assert!(
+            outside.iter().all(|w| *w == "https://lichess1.org"),
+            "{outside:?}"
+        );
+    }
+
+    #[test]
+    fn every_response_tells_the_browser_to_be_strict() {
+        let names: Vec<&str> = SECURITY_HEADERS.iter().map(|(name, _)| *name).collect();
+        for needed in [
+            "content-security-policy",
+            "x-content-type-options",
+            "referrer-policy",
+        ] {
+            assert!(names.contains(&needed), "missing {needed}");
+        }
+    }
 
     fn key(name: &str) -> CacheKey {
         CacheKey {
