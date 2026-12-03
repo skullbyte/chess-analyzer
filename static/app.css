@@ -25,7 +25,7 @@ img { -webkit-user-drag: none; user-drag: none; } /* pieces and icons can't be d
 .logo { font-weight: 800; font-size: 18px; margin-right: 8px; display: flex; gap: 8px; align-items: center; }
 .logo img { width: 26px; }
 .field { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
-#user { width: 150px; }
+#user { width: 150px; appearance: none; -webkit-appearance: none; }
 .btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 16px;
        font-weight: 700; cursor: pointer; box-shadow: 0 3px 0 #5d8a32; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5d8a32; }
