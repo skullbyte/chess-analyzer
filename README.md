@@ -36,6 +36,13 @@ no account, no uploads, no daily limit.
 
 More detail below in [Getting started](#getting-started).
 
+## Why I made this
+
+I got tired of chess.com giving me one game review a day, and the free
+reviewers out there weren't strong enough. So I built my own, as a personal
+project, and used it every day for a month. Then I adapted it so anyone can
+use it: it's free, it has no limit, and the whole code is here for you to read.
+
 ---
 
 ## What it does

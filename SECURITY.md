@@ -29,3 +29,8 @@ an answer as soon as possible, and credit in the fix if you want it.
   its official releases. Each release has `SHA256SUMS-*.txt` files: compare them
   with `sha256sum -c SHA256SUMS-linux-x86_64.txt` (Linux) or
   `Get-FileHash <file>` (Windows PowerShell).
+- **Signed build provenance** (from v0.1.3). GitHub signs a statement that each
+  installer was built by `release.yml` from a given commit of this repository,
+  so a file can't have been swapped on someone's computer. Check one with the
+  [GitHub CLI](https://cli.github.com):
+  `gh attestation verify chess-analyzer_0.1.3_x64-setup.exe --repo skullbyte/chess-analyzer`.

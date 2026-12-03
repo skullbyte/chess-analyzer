@@ -36,6 +36,14 @@ macOS (Apple Silicon) o Linux. Stockfish va incluido: no hay que instalar nada m
 
 Más detalles abajo, en [Cómo empezar](#cómo-empezar).
 
+## Por qué lo hice
+
+Me cansé de que chess.com me diera una sola revisión de partida al día, y los
+revisores gratis que hay por ahí no eran lo bastante potentes. Así que hice el
+mío, como proyecto personal, y lo usé a diario durante un mes. Después lo adapté
+para que cualquiera pueda usarlo: es gratis, no tiene límite y todo el código
+está aquí para que lo leas.
+
 ---
 
 ## Qué hace
