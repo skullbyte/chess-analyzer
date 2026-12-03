@@ -189,10 +189,15 @@ fn spawn_engine(path: &str) -> io::Result<Child> {
 fn spawn_engine(path: &str) -> io::Result<Child> {
     use std::os::windows::process::CommandExt;
     const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
-    let mut command = Command::new(path);
+    // Stockfish is a console program: without this, Windows opens a black
+    // console window for every engine the analysis starts.
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut flags = CREATE_NO_WINDOW;
     if nice_level(std::env::var("ANALYSIS_NICE").ok().as_deref()) > 0 {
-        command.creation_flags(BELOW_NORMAL_PRIORITY_CLASS);
+        flags |= BELOW_NORMAL_PRIORITY_CLASS;
     }
+    let mut command = Command::new(path);
+    command.creation_flags(flags);
     command.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()
 }
 
