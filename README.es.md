@@ -39,8 +39,9 @@ sin cuenta, sin subir nada y sin límite diario.
   apertura, el medio juego y el final, y los momentos clave de la partida.
 - **Te dice el nombre de la apertura**, sacado de la base de datos de Lichess
   con más de 3.000 aperturas.
-- **Te deja jugar contra Stockfish** con la dificultad que elijas, y después
-  revisar esa partida también.
+- **Te deja jugar contra Stockfish** con la dificultad que elijas. Cada jugada
+  recibe su etiqueta un momento después de hacerla, y después puedes revisar la
+  partida entera.
 
 ## Qué significa cada etiqueta
 

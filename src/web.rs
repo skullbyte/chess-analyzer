@@ -186,6 +186,7 @@ pub fn router() -> Router {
         .route("/api/legal", get(legal))
         .route("/api/move", post(player_move))
         .route("/api/engine-move", post(engine_reply))
+        .route("/api/rate", post(rate_move))
         .layer(middleware::from_fn(strict_headers))
         .with_state(Shared::default())
 }
@@ -722,6 +723,13 @@ async fn engine_reply(Json(request): Json<EngineRequest>) -> Result<Json<Played>
     run_blocking(move || play::engine_move(&request.fen, request.level, &request.history)).await
 }
 
+/// Rates one move of a Play game (the page asks for each move in turn).
+async fn rate_move(
+    Json(request): Json<crate::rate::RateRequest>,
+) -> Result<Json<crate::rate::Rating>, ApiError> {
+    run_blocking(move || crate::rate::rate(&request)).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -763,6 +771,50 @@ mod tests {
             .block_on(axum::body::to_bytes(response.into_body(), usize::MAX))
             .unwrap();
         assert!(String::from_utf8_lossy(&body).contains("Nf3"));
+    }
+
+    fn post(uri: &str, json: &str) -> (StatusCode, String) {
+        use tower::ServiceExt;
+        let request = axum::http::Request::post(uri)
+            .header(header::HOST, "localhost")
+            .header(header::CONTENT_TYPE, "application/json")
+            .body(axum::body::Body::from(json.to_string()))
+            .unwrap();
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let response = runtime.block_on(router().oneshot(request)).unwrap();
+        let status = response.status();
+        let body = runtime
+            .block_on(axum::body::to_bytes(response.into_body(), usize::MAX))
+            .unwrap();
+        (status, String::from_utf8_lossy(&body).into_owned())
+    }
+
+    #[test]
+    fn rate_endpoint_answers_a_book_move_and_refuses_nonsense() {
+        // 1.e4 is opening theory: answered without needing the engine's verdict.
+        if crate::engine::Engine::start(&crate::engine::stockfish_path()).is_err() {
+            eprintln!("no Stockfish here: skipping");
+            return;
+        }
+        let (status, body) = post(
+            "/api/rate",
+            r#"{"fen_before":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                "fen_after":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                "uci":"e2e4","earlier_fen":null}"#,
+        );
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(body.contains(r#""classification":"theory""#), "{body}");
+        // A move that doesn't fit the positions is a 400 with a message, not a crash.
+        let (status, body) = post(
+            "/api/rate",
+            r#"{"fen_before":"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                "fen_after":"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+                "uci":"d2d4"}"#,
+        );
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+        // Missing fields are refused by the JSON reader.
+        let (status, _) = post("/api/rate", r#"{"uci":"e2e4"}"#);
+        assert!(status.is_client_error());
     }
 
     #[test]

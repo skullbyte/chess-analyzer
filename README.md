@@ -37,8 +37,9 @@ no account, no uploads, no daily limit.
   in the opening, middlegame and endgame, and the key moments of the game.
 - **Names the opening** you played, from the Lichess database of more than
   3,000 openings.
-- **Lets you play against Stockfish** at the difficulty you choose, and then
-  review that game too.
+- **Lets you play against Stockfish** at the difficulty you choose. Each move
+  gets its label a moment after it is played, and you can review the whole game
+  afterwards.
 
 ## What the labels mean
 

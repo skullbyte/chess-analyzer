@@ -128,7 +128,7 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
 .side > .section { flex: none; }
 .section { padding: 12px 16px; border-bottom: 1px solid var(--line); }
-#status { font-size: 13px; color: var(--muted); }
+#status { font-size: 13px; color: var(--muted); display: inline-block; transform-origin: left center; }
 .bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: 6px; }
 .bar div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 
@@ -168,6 +168,12 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 .mv img { width: 16px; height: 16px; }
 .mv:hover { background: var(--panel2); }
 .mv.cur { background: var(--line); outline: 1px solid var(--muted); }
+/* Not rated yet (the review is still running): shown dimmed, can't be opened. */
+.mv.pending { opacity: 0.35; cursor: default; }
+.mv.pending:hover { background: none; }
+.btn:disabled { opacity: 0.35; cursor: default; }
+#status.nudge { animation: nudge 0.6s ease; }
+@keyframes nudge { 0%, 100% { color: var(--muted); } 30% { color: var(--accent); transform: scale(1.04); } }
 
 /* ---------- play mode ---------- */
 #playPanel { display: grid; gap: 10px; }

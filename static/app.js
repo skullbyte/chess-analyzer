@@ -387,6 +387,16 @@ function renderGames() {
 // a new play game…). Slow replies that belong to an older view are ignored,
 // so results of one game can never land on another.
 let view = 0;
+// Review: true while Stockfish is still rating this game's moves.
+let analysisRunning = false;
+/** Furthest position you may step to: while the review runs, only rated moves. */
+function lastReady() {
+  if (mode !== "review" || !analysisRunning) return fens.length - 1;
+  return Math.max(0, evals.length - 1);
+}
+// Play mode: rating of the move that led to fens[i], filled in as each one arrives.
+let playRatings = [];
+const ratingAt = (i) => evals[i] || playRatings[i];
 // The analysis this page started, so it never stops another tab's.
 // Kept per tab (sessionStorage) so a reload can still stop it.
 let myJob = (() => { try { return Number(sessionStorage.getItem("job")) || null; } catch { return null; } })();
@@ -416,9 +426,11 @@ async function openGame(g, asBlack) {
   thinking = false; busy = false; promotion = null;
   $("review").classList.remove("playing");
   setTab("report");
+  analysisRunning = false;
   if (!game.plies.length) return setMsg(t("noMoves"), true);
+  analysisRunning = true; // until the first progress says otherwise
   fens = [game.plies[0].fen_before, ...game.plies.map((p) => p.fen_after)];
-  evals = []; idx = 0; total = fens.length; gameAcc = [null, null];
+  evals = []; playRatings = []; idx = 0; total = fens.length; gameAcc = [null, null];
   flipped = asBlack ?? game.black.toLowerCase() === me;
   $("whiteName").textContent = game.white;
   $("blackName").textContent = game.black;
@@ -440,7 +452,11 @@ async function openGame(g, asBlack) {
       if (myView !== view) return;
       continue;
     }
-    if (!res.ok) return setMsg(t("analyseFailed", { msg: await res.text() }), true);
+    if (!res.ok) {
+      analysisRunning = false; // nothing more is coming: the whole game stays browsable
+      render();
+      return setMsg(t("analyseFailed", { msg: await res.text() }), true);
+    }
     const { job } = await res.json();
     myJob = job;
     try { sessionStorage.setItem("job", job); } catch { /* private window */ }
@@ -455,12 +471,23 @@ async function poll(myView, job) {
   try {
     progress = await (await fetch("/api/progress")).json();
   } catch {
+    // No answer: don't keep the game locked while we wait. Back online, the
+    // next progress locks unrated moves again if the review is still running.
+    if (myView === view) { analysisRunning = false; render(); }
     $("status").textContent = t("offline");
     setTimeout(() => poll(myView, job), 2000);
     return;
   }
-  if (myView !== view || progress.job !== job) return;
+  if (myView !== view) return;
+  if (progress.job !== job) {
+    // Our review is gone (the service restarted, or another tab took over):
+    // nothing more will arrive, so every move can be browsed again.
+    analysisRunning = false;
+    render();
+    return;
+  }
   evals = progress.evals.slice(0, fens.length);
+  analysisRunning = !!progress.running && !progress.error;
   gameAcc = progress.game_accuracy || [null, null];
   total = progress.total || total;
   $("progress").style.width = (100 * evals.length / total) + "%";
@@ -513,7 +540,7 @@ function renderBoard() {
   board.replaceChildren();
   const rows = fens[idx].split(" ")[0].split("/");
   const ply = idx > 0 ? game.plies[idx - 1] : null;
-  const cls = idx > 0 && evals[idx] ? evals[idx].classification : null;
+  const cls = idx > 0 && ratingAt(idx) ? ratingAt(idx).classification : null;
   const color = cls ? CLASSES[cls].color : "#f6f669";
   const from = ply ? ply.uci.slice(0, 2) : "", to = ply ? ply.uci.slice(2, 4) : "";
   for (let r = 0; r < 8; r++) {
@@ -740,6 +767,15 @@ function renderMoveCard() {
   card.append(icon(cur.classification), text);
 }
 
+/** Scrolls `box` (only it, never the page) just enough to show `item`.
+ *  scrollIntoView would also scroll the window: during an analysis the page
+ *  redraws every half second and kept jumping back to the move list. */
+function keepInView(box, item) {
+  const b = box.getBoundingClientRect(), i = item.getBoundingClientRect();
+  if (i.top < b.top) box.scrollTop -= b.top - i.top;
+  else if (i.bottom > b.bottom) box.scrollTop += i.bottom - b.bottom;
+}
+
 function renderMoves() {
   const moves = $("moves");
   moves.replaceChildren();
@@ -748,8 +784,8 @@ function renderMoves() {
     const [, side, , , , number] = ply.fen_before.split(" ");
     if (side === "w") moves.append(el("span", "num", `${number}.`));
     else if (i === 0) moves.append(el("span", "num", `${number}.`), el("span", "mv", "…"));
-    const mv = el("span", "mv" + (idx === i + 1 ? " cur" : ""));
-    const ev = evals[i + 1];
+    const mv = el("span", "mv" + (idx === i + 1 ? " cur" : "") + (i + 1 > lastReady() ? " pending" : ""));
+    const ev = ratingAt(i + 1);
     if (ev && ev.classification) mv.append(icon(ev.classification));
     const san = el("span", "", ply.san);
     if (ev && ev.classification && CLASSES[ev.classification].nag) san.style.color = CLASSES[ev.classification].color;
@@ -758,7 +794,7 @@ function renderMoves() {
     moves.append(mv);
   });
   const cur = moves.querySelector(".cur");
-  if (cur) cur.scrollIntoView({ block: "nearest" });
+  if (cur) keepInView(moves, cur);
 }
 
 function renderGraph() {
@@ -791,14 +827,31 @@ $("graph").onclick = (event) => {
   go(Math.round(((event.clientX - rect.left) / rect.width) * (fens.length - 1)));
 };
 
+/** Flashes the "Analysing… n/total" line: the next move isn't rated yet. */
+function nudgeStatus() {
+  const status = $("status");
+  status.classList.remove("nudge");
+  void status.offsetWidth; // restart the animation
+  status.classList.add("nudge");
+}
+
+/** ▶ and ⏭ are greyed out while the next move is still being rated. */
+function renderNavButtons() {
+  const waiting = idx >= lastReady() && lastReady() < fens.length - 1;
+  document.querySelectorAll('[data-go="1"], [data-go="end"]').forEach((b) => { b.disabled = waiting; });
+}
+
 function render() {
   if (!game) return;
+  renderNavButtons();
   renderBoard(); renderEvalBar(); renderReport(); renderMoveCard(); renderMoves(); renderGraph();
 }
 
 function go(to) {
   if (!game) return;
-  const next = Math.max(0, Math.min(fens.length - 1, to));
+  const ready = lastReady();
+  if (to > ready && idx >= ready) nudgeStatus(); // asked for a move that isn't rated yet
+  const next = Math.max(0, Math.min(ready, to));
   // One step forward or back: play the sound of the move on the board.
   if (Math.abs(next - idx) === 1) {
     const ply = game.plies[Math.max(next, idx) - 1];
@@ -885,6 +938,7 @@ const isMine = (piece) => piece && (piece === piece.toUpperCase() ? "w" : "b") =
 
 function newPlayGame() {
   view++;
+  analysisRunning = false;
   idle = false;
   hideGameOver();
   stopAnalysis(); // free the CPU: no review analysis while you play
@@ -895,7 +949,7 @@ function newPlayGame() {
   playLevel = Number($("playLevel").value);
   const you = $("user").value.trim() || t("you"), bot = `Stockfish · ${t("level" + playLevel)}`;
   game = { white: playColor === "w" ? you : bot, black: playColor === "b" ? you : bot, result: "*", plies: [] };
-  fens = [START_FEN]; evals = []; idx = 0; gameAcc = [null, null];
+  fens = [START_FEN]; evals = []; playRatings = []; idx = 0; gameAcc = [null, null];
   flipped = playColor === "b"; selected = null; playOver = null; playLegal = [];
   $("review").classList.add("playing");
   setTab("play");
@@ -914,9 +968,27 @@ function addPly(p) {
   fens.push(p.fen_after);
   idx = fens.length - 1;
   playMoveSound(p.san, !!p.result);
+  ratePly(fens.length - 1);
   render();
   if (p.result) endPlayGame(p.result, p.reason);
   updatePlayStatus();
+}
+
+// Each move is rated in turn, in the background: playing on never skips one.
+// A new game (view changes) drops the old game's pending ratings.
+let rateChain = Promise.resolve();
+function ratePly(i) {
+  const myView = view, ply = game.plies[i - 1];
+  const earlier = i >= 2 ? fens[i - 2] : null;
+  rateChain = rateChain.then(async () => {
+    if (myView !== view) return;
+    try {
+      const rating = await api("/api/rate", { fen_before: ply.fen_before, fen_after: ply.fen_after, uci: ply.uci, earlier_fen: earlier });
+      if (myView !== view) return;
+      playRatings[i] = rating;
+      renderBoard(); renderMoves();
+    } catch { /* a rating is extra: the game goes on without it */ }
+  });
 }
 
 /** The game is over: remember why and show the result card. */
@@ -1117,9 +1189,10 @@ document.querySelectorAll(".tabs button").forEach((b) => { b.onclick = () => set
 /** Board in the start position, so the page never opens empty. */
 function showIdle() {
   view++;
+  analysisRunning = false;
   idle = true;
   game = { white: t("white"), black: t("black"), result: "*", plies: [] };
-  fens = [START_FEN]; evals = []; idx = 0;
+  fens = [START_FEN]; evals = []; playRatings = []; idx = 0;
   $("status").textContent = t("idle");
   if (!games.length) renderWelcome();
   setTab("games");

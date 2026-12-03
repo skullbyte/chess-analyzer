@@ -1,0 +1,379 @@
+//! Live ratings while you play: each move gets its symbol (Best, Mistake…) a
+//! moment after it is played, judged by the same rules as the full review but
+//! with a shorter search. The page asks for one move at a time, in order.
+
+use std::collections::HashMap;
+use std::sync::{LazyLock, Mutex, Once};
+use std::thread;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+use crate::classify::{Classification, Openings, PositionEval, classify, move_accuracy};
+use crate::engine::{self, Engine, Limit, white_pov};
+use crate::game::BoxError;
+
+/// Think time per position. Short, so the symbol shows up while you play.
+pub const RATE_MS: u64 = 600;
+/// Threads for the rating engine: the play engine runs at the same time.
+const RATE_THREADS: usize = 2;
+/// Positions remembered, so a position is searched once (it is the "after" of
+/// one move and the "before" of the next). Cleared when full.
+const CACHE_SIZE: usize = 4096;
+/// The rating engine closes after this long without work, so no Stockfish is
+/// left running (and holding memory) once you stop playing.
+const IDLE_CLOSE: Duration = Duration::from_secs(2);
+
+#[derive(Debug, Deserialize)]
+pub struct RateRequest {
+    pub fen_before: String,
+    pub fen_after: String,
+    pub uci: String,
+    /// The position before the opponent's last move, to spot a Miss.
+    #[serde(default)]
+    pub earlier_fen: Option<String>,
+}
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct Rating {
+    pub classification: Classification,
+    pub accuracy: f64,
+}
+
+/// Rates one move; `eval` searches a position (or answers from a cache).
+pub fn rate_with(
+    request: &RateRequest,
+    openings: &Openings,
+    mut eval: impl FnMut(&str) -> Result<PositionEval, BoxError>,
+) -> Result<Rating, BoxError> {
+    let earlier = match &request.earlier_fen {
+        Some(fen) => Some(eval(fen)?.score),
+        None => None,
+    };
+    let before = eval(&request.fen_before)?;
+    let after = eval(&request.fen_after)?;
+    let classification = classify(
+        &request.fen_before,
+        &request.fen_after,
+        &request.uci,
+        &before,
+        &after,
+        earlier,
+        openings,
+    )
+    .ok_or("the move does not lead from the first position to the second")?;
+    let mover = if request.fen_before.split_whitespace().nth(1) == Some("b") {
+        shakmaty::Color::Black
+    } else {
+        shakmaty::Color::White
+    };
+    Ok(Rating {
+        classification,
+        accuracy: move_accuracy(before.score, after.score, mover),
+    })
+}
+
+/// `fen`'s evaluation from `cache`, or from `search` (then remembered).
+fn cached(
+    cache: &Mutex<HashMap<String, PositionEval>>,
+    fen: &str,
+    search: impl FnOnce() -> Result<PositionEval, BoxError>,
+) -> Result<PositionEval, BoxError> {
+    if let Some(hit) = cache.lock().unwrap_or_else(|p| p.into_inner()).get(fen) {
+        return Ok(hit.clone());
+    }
+    let found = search()?;
+    let mut cache = cache.lock().unwrap_or_else(|p| p.into_inner());
+    if cache.len() >= CACHE_SIZE {
+        cache.clear();
+    }
+    cache.insert(fen.to_string(), found.clone());
+    Ok(found)
+}
+
+static OPENINGS: LazyLock<Result<Openings, String>> = LazyLock::new(Openings::load);
+static CACHE: LazyLock<Mutex<HashMap<String, PositionEval>>> = LazyLock::new(Mutex::default);
+/// The rating engine and when it last finished a search: kept running between
+/// quick moves; `None` until needed, after it failed, or once idle.
+struct Rater {
+    engine: Engine,
+    last_used: Instant,
+}
+static ENGINE: Mutex<Option<Rater>> = Mutex::new(None);
+static CLOSER: Once = Once::new();
+
+fn is_idle(last_used: Instant, now: Instant) -> bool {
+    now.saturating_duration_since(last_used) >= IDLE_CLOSE
+}
+
+/// Starts (once) a small thread that closes the rating engine when it is idle.
+fn start_idle_closer() {
+    CLOSER.call_once(|| {
+        thread::spawn(|| {
+            loop {
+                thread::sleep(IDLE_CLOSE / 4);
+                let mut slot = ENGINE.lock().unwrap_or_else(|p| p.into_inner());
+                if slot
+                    .as_ref()
+                    .is_some_and(|r| is_idle(r.last_used, Instant::now()))
+                {
+                    *slot = None; // dropping the engine stops the Stockfish process
+                }
+            }
+        });
+    });
+}
+
+fn search(fen: &str) -> Result<PositionEval, BoxError> {
+    engine::check_fen(fen)?;
+    start_idle_closer();
+    let mut slot = ENGINE.lock().unwrap_or_else(|p| p.into_inner());
+    if slot.is_none() {
+        *slot = Some(Rater {
+            engine: engine::start_analysis_engine(RATE_THREADS, 64)?,
+            last_used: Instant::now(),
+        });
+    }
+    let Some(rater) = slot.as_mut() else {
+        return Err("the rating engine did not start".into());
+    };
+    let analysis = rater
+        .engine
+        .new_search()
+        .and_then(|()| rater.engine.analyse(fen, Limit::MoveTime(RATE_MS)));
+    rater.last_used = Instant::now();
+    match analysis {
+        Ok(analysis) => Ok(PositionEval {
+            score: white_pov(analysis.info.score, fen),
+            second: analysis.second.map(|s| white_pov(s.score, fen)),
+            best_move: analysis.best_move,
+        }),
+        Err(err) => {
+            *slot = None; // a broken engine is replaced on the next request
+            Err(err.into())
+        }
+    }
+}
+
+/// Rates one move with Stockfish.
+pub fn rate(request: &RateRequest) -> Result<Rating, BoxError> {
+    let openings = OPENINGS.as_ref().map_err(|e| e.clone())?;
+    rate_with(request, openings, |fen| cached(&CACHE, fen, || search(fen)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::engine::Score;
+    use Classification::*;
+
+    fn ev(cp: i32, best: &str) -> PositionEval {
+        PositionEval {
+            score: Score::Cp(cp),
+            second: None,
+            best_move: best.to_string(),
+        }
+    }
+
+    fn request(before: &str, after: &str, uci: &str) -> RateRequest {
+        RateRequest {
+            fen_before: before.into(),
+            fen_after: after.into(),
+            uci: uci.into(),
+            earlier_fen: None,
+        }
+    }
+
+    // White queen d2 vs lone king e8. Qd5 keeps the queen; Qd7+?? hangs it.
+    const QUEEN: &str = "4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1";
+    const QUEEN_SAFE: &str = "4k3/8/8/3Q4/8/8/8/4K3 b - - 1 1";
+    const QUEEN_HUNG: &str = "4k3/3Q4/8/8/8/8/8/4K3 b - - 1 1";
+
+    fn openings() -> Openings {
+        Openings::load().unwrap()
+    }
+
+    #[test]
+    fn the_engines_move_is_best() {
+        let evals = HashMap::from([(QUEEN, ev(900, "d2d5")), (QUEEN_SAFE, ev(900, "e8e7"))]);
+        let r = rate_with(&request(QUEEN, QUEEN_SAFE, "d2d5"), &openings(), |f| {
+            Ok(evals[f].clone())
+        });
+        let r = r.unwrap();
+        assert_eq!(r.classification, Best);
+        assert!(r.accuracy > 99.0, "accuracy {}", r.accuracy);
+    }
+
+    #[test]
+    fn hanging_the_queen_is_a_blunder() {
+        let evals = HashMap::from([(QUEEN, ev(900, "d2d5")), (QUEEN_HUNG, ev(0, "e8d7"))]);
+        let r = rate_with(&request(QUEEN, QUEEN_HUNG, "d2d7"), &openings(), |f| {
+            Ok(evals[f].clone())
+        });
+        let r = r.unwrap();
+        assert_eq!(r.classification, Blunder);
+        assert!(r.accuracy < 30.0, "accuracy {}", r.accuracy);
+    }
+
+    #[test]
+    fn a_black_move_is_judged_from_blacks_side() {
+        // Mirror of the blunder: Black hangs the queen, White's view goes from -900 to 0.
+        let before = "4k3/3q4/8/8/8/8/8/4K3 b - - 0 1";
+        let after = "4k3/8/8/8/8/8/3q4/4K3 w - - 1 2";
+        let evals = HashMap::from([(before, ev(-900, "d7d5")), (after, ev(0, "e1d2"))]);
+        let r = rate_with(&request(before, after, "d7d2"), &openings(), |f| {
+            Ok(evals[f].clone())
+        });
+        assert_eq!(r.unwrap().classification, Blunder);
+    }
+
+    #[test]
+    fn the_only_legal_move_is_forced() {
+        // Black king a8: b7 and b8 are covered by the rook on b2, so Ka7 is all there is.
+        let before = "k7/8/8/8/8/8/1R6/K6R b - - 0 1";
+        let after = "8/k7/8/8/8/8/1R6/K6R w - - 1 2";
+        let r = rate_with(&request(before, after, "a8a7"), &openings(), |_| {
+            Ok(ev(0, "a8a7"))
+        });
+        assert_eq!(r.unwrap().classification, Forced);
+    }
+
+    #[test]
+    fn a_book_move_is_theory() {
+        let start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+        let e4 = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+        let r = rate_with(&request(start, e4, "e2e4"), &openings(), |_| {
+            Ok(ev(30, "e2e4"))
+        });
+        assert_eq!(r.unwrap().classification, Theory);
+    }
+
+    #[test]
+    fn a_move_that_does_not_match_the_positions_is_refused() {
+        // Says d2d5 but the board after shows the queen on d7.
+        let r = rate_with(&request(QUEEN, QUEEN_HUNG, "d2d5"), &openings(), |_| {
+            Ok(ev(0, "d2d5"))
+        });
+        assert!(r.is_err());
+        // An illegal move is refused too.
+        let r = rate_with(&request(QUEEN, QUEEN_HUNG, "d2h8"), &openings(), |_| {
+            Ok(ev(0, "d2d5"))
+        });
+        assert!(r.is_err());
+    }
+
+    #[test]
+    fn a_failed_search_is_reported_not_rated() {
+        let r = rate_with(&request(QUEEN, QUEEN_SAFE, "d2d5"), &openings(), |_| {
+            Err("engine died".into())
+        });
+        assert_eq!(r.unwrap_err().to_string(), "engine died");
+    }
+
+    #[test]
+    fn the_earlier_position_is_searched_for_a_miss() {
+        let mut asked = Vec::new();
+        let mut req = request(QUEEN, QUEEN_SAFE, "d2d5");
+        req.earlier_fen = Some("4k3/8/8/8/8/8/3Q4/3K4 b - - 0 1".into());
+        let _ = rate_with(&req, &openings(), |f| {
+            asked.push(f.to_string());
+            Ok(ev(900, "d2d5"))
+        });
+        assert_eq!(
+            asked,
+            ["4k3/8/8/8/8/8/3Q4/3K4 b - - 0 1", QUEEN, QUEEN_SAFE]
+        );
+    }
+
+    #[test]
+    fn a_position_is_searched_once() {
+        let cache = Mutex::default();
+        let mut searches = 0;
+        for _ in 0..3 {
+            let got = cached(&cache, QUEEN, || {
+                searches += 1;
+                Ok(ev(900, "d2d5"))
+            });
+            assert_eq!(got.unwrap().best_move, "d2d5");
+        }
+        assert_eq!(searches, 1);
+    }
+
+    #[test]
+    fn a_failed_search_is_not_remembered() {
+        let cache = Mutex::default();
+        assert!(cached(&cache, QUEEN, || Err("boom".into())).is_err());
+        assert_eq!(
+            cached(&cache, QUEEN, || Ok(ev(5, "d2d5"))).unwrap().score,
+            Score::Cp(5)
+        );
+    }
+
+    #[test]
+    fn the_engine_closes_only_after_being_idle() {
+        let t = Instant::now();
+        assert!(!is_idle(t, t));
+        assert!(!is_idle(t, t + IDLE_CLOSE - Duration::from_millis(1)));
+        assert!(is_idle(t, t + IDLE_CLOSE));
+        // A clock that seems to go backwards never closes it mid-game.
+        assert!(!is_idle(t + IDLE_CLOSE, t));
+    }
+
+    /// The real engine is closed once idle: no Stockfish left running.
+    #[test]
+    fn stockfish_closes_when_idle() {
+        if Engine::start(&engine::stockfish_path()).is_err() {
+            eprintln!("no Stockfish here: skipping");
+            return;
+        }
+        // Its own position, so the answer can't come from the cache.
+        let before = "4k3/8/8/8/8/8/2Q5/4K3 w - - 0 1";
+        let after = "4k3/8/8/2Q5/8/8/8/4K3 b - - 1 1";
+        rate(&request(before, after, "c2c5")).unwrap();
+        assert!(
+            ENGINE.lock().unwrap().is_some(),
+            "the engine should be running right after a rating"
+        );
+        let waited = Instant::now();
+        while ENGINE.lock().unwrap().is_some() {
+            assert!(waited.elapsed() < IDLE_CLOSE * 3, "engine still running");
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    #[test]
+    fn a_full_cache_starts_over() {
+        let cache = Mutex::default();
+        for i in 0..CACHE_SIZE + 1 {
+            cached(&cache, &format!("fen {i}"), || Ok(ev(0, "a1a2"))).unwrap();
+        }
+        assert_eq!(cache.lock().unwrap().len(), 1);
+    }
+
+    /// The real thing: Stockfish rates a hung queen as a blunder and a safe
+    /// queen move as good. Skipped (with a note) where Stockfish is missing.
+    #[test]
+    fn stockfish_rates_real_moves() {
+        if Engine::start(&engine::stockfish_path()).is_err() {
+            eprintln!("no Stockfish here: skipping");
+            return;
+        }
+        // Queen against a lone king is a forced mate, so giving the queen away
+        // throws the mate away: chess.com's rules call that a Miss.
+        let hung = rate(&request(QUEEN, QUEEN_HUNG, "d2d7")).unwrap();
+        assert!(
+            matches!(hung.classification, Miss | Blunder),
+            "{:?}",
+            hung.classification
+        );
+        assert!(hung.accuracy < 30.0, "accuracy {}", hung.accuracy);
+        let safe = rate(&request(QUEEN, QUEEN_SAFE, "d2d5")).unwrap();
+        assert!(
+            matches!(safe.classification, Best | Excellent | Okay),
+            "{:?}",
+            safe.classification
+        );
+        // Garbage is refused before it reaches the engine.
+        assert!(rate(&request("not a fen\nquit", QUEEN_SAFE, "d2d5")).is_err());
+    }
+}

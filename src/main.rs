@@ -9,6 +9,7 @@ mod engine;
 mod game;
 mod import;
 mod play;
+mod rate;
 mod web;
 
 use engine::{GAME_BUDGET_MS, Limit, Score, time_per_position, white_pov};

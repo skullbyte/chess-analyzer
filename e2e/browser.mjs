@@ -96,6 +96,12 @@ window.__t = {
   move(name) { __t.fire("pointermove", name, window); },
   up(name) { __t.fire("pointerup", name); },
   click(name) { __t.down(name); __t.up(name); },
+  // A real key press lands on the focused element (the page body), not on document.
+  key(init) {
+    // Like clicking the board first: arrows typed into a text box belong to the box.
+    if (document.activeElement && document.activeElement.matches("input, textarea, select")) document.activeElement.blur();
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { ...init, bubbles: true }));
+  },
   plies: () => game.plies.length,
 };
 return true;`;
@@ -204,6 +210,49 @@ try {
     __t.sq("c1").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2, clientX: x, clientY: y }));
     return !document.querySelector(".drag-ghost");`);
 
+  // Live ratings while playing: every move gets its symbol, in order, never skipped.
+  await check("every move played so far gets its rating", `
+    const n = __t.plies();
+    const done = await __t.until(() => playRatings.filter(Boolean).length === n, 30000);
+    const known = playRatings.slice(1).every((r) => r && CLASSES[r.classification] && r.accuracy >= 0 && r.accuracy <= 100);
+    return { ok: done && known && n >= 6, n, rated: playRatings.filter(Boolean).length };`);
+  await check("move list shows one symbol per move", `
+    return { ok: document.querySelectorAll("#moves .mv img").length === __t.plies(), icons: document.querySelectorAll("#moves .mv img").length, plies: __t.plies() };`);
+  await check("board shows the last move's symbol", `
+    const last = game.plies.at(-1).uci.slice(2, 4);
+    const badge = __t.sq(last).querySelector(".badge");
+    return { ok: !!badge && badge.src.endsWith("/img/" + playRatings[__t.plies()].classification + ".svg"), last };`);
+  await check("playing fast before the ratings arrive skips none", `
+    const start = __t.plies();
+    for (let k = 0; k < 3; k++) {            // move the moment it's our turn, 3 times
+      await __t.until(() => myTurn());
+      await tryMove(playLegal[0]);
+    }
+    await __t.until(() => myTurn());
+    const n = __t.plies();
+    const pending = playRatings.filter(Boolean).length < n;   // we really did outrun the ratings
+    const done = await __t.until(() => playRatings.filter(Boolean).length === n, 40000);
+    const noHoles = playRatings.slice(1, n + 1).every(Boolean);
+    return { ok: n >= start + 6 && done && noHoles, pending, n, rated: playRatings.filter(Boolean).length };`);
+  await check("ratings match the review's rules (spot check: 1.e4 is book)", `
+    return { ok: playRatings[1].classification === "theory", got: playRatings[1].classification };`);
+  await check("the server refuses a rating for a move that doesn't fit", `
+    const r = await fetch("/api/rate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fen_before: START_FEN, fen_after: game.plies[0].fen_after, uci: "d2d4" }) });
+    return { ok: r.status === 400, status: r.status };`);
+  await check("a new game drops the old game's pending ratings", `
+    await __t.until(() => myTurn());
+    await tryMove(playLegal[0]);              // ratings for this move are still on their way…
+    $("newGame").click();                     // …when a new game starts
+    await __t.until(() => playLegal.length === 20);
+    await __t.sleep(4000);
+    return { ok: playRatings.length === 0 && document.querySelectorAll("#moves .mv").length === 0 && !document.querySelector("#board .badge"),
+             ratings: playRatings.length };`);
+  await check("the first move of the new game is rated again", `
+    __t.click("e2"); __t.down("e4");
+    await __t.until(() => __t.plies() === 2 && myTurn());
+    return await __t.until(() => playRatings[1] && playRatings[2], 20000);`);
+
   // 3. Resign → result card → analyse
   await check("resign shows 'Has perdido' card", `
     $("resign").click();
@@ -229,6 +278,86 @@ try {
     const done = await __t.until(() => $("status").textContent.startsWith("Análisis completo"), 120000);
     return { ok: done && game === games[1] && evals.length === fens.length, evals: evals.length, fens: fens.length };`);
 
+  // 4b. While the review runs you can only step to moves that are already rated.
+  await check("while analysing, → never goes past the last rated move", `
+    // Needs an analysis that is really running: the server answers games it has
+    // already analysed from its cache at once, so try game + depth pairs until one runs.
+    const pool = games.filter((g) => g.plies.length >= 24).sort((a, b) => a.plies.length - b.plies.length).slice(0, 6);
+    const tries = pool.flatMap((g) => [23, 24, 25, 26].map((d) => [g, d])).sort(() => Math.random() - 0.5);
+    let started = false;
+    for (const [g, d] of tries) {
+      const opt = document.createElement("option"); opt.value = String(d); $("depth").append(opt); $("depth").value = opt.value;
+      openGame(g);
+      await __t.until(() => evals.length >= 2, 30000);
+      if (analysisRunning && evals.length < fens.length - 4) { started = true; break; }
+    }
+    // Hold → down: every press, the board may only be on a move that is already rated.
+    let ok = true, reachedLimit = false;
+    for (let k = 0; k < 60 && analysisRunning; k++) {
+      __t.key({ key: "ArrowRight" });
+      if (idx > evals.length - 1) ok = false;
+      if (idx === evals.length - 1) reachedLimit = true;
+      await __t.sleep(15);
+    }
+    return { ok: started && ok && reachedLimit && analysisRunning, started, running: analysisRunning, idx, rated: evals.length, fens: fens.length };`);
+  await check("the status line flashes when → is pressed at the limit", `
+    __t.key({ key: "ArrowRight" });
+    return $("status").classList.contains("nudge");`);
+  await check("▶ and ⏭ are greyed out while the next move is being rated", `
+    go(evals.length - 1); renderNavButtons();
+    return { ok: !analysisRunning || (document.querySelector('[data-go="1"]').disabled && document.querySelector('[data-go="end"]').disabled
+                && !document.querySelector('[data-go="-1"]').disabled), running: analysisRunning };`);
+  await check("End, ⏭ and a direct jump all stop at the last rated move", `
+    if (!analysisRunning) return { ok: false, why: "analysis already finished" };
+    __t.key({ key: "End" });
+    const a = idx <= evals.length - 1;
+    document.querySelector('[data-go="end"]').click();
+    const b = idx <= evals.length - 1;
+    go(fens.length - 1);
+    const c = idx <= evals.length - 1;
+    return { ok: a && b && c, idx, rated: evals.length };`);
+  await check("moves not rated yet are dimmed and clicking one does nothing", `
+    if (!analysisRunning) return { ok: false, why: "analysis already finished" };
+    const pending = document.querySelector("#moves .mv.pending");
+    const before = idx;
+    pending && pending.click();
+    const ratedLooksNormal = !document.querySelector("#moves .mv:not(.pending)") || getComputedStyle(document.querySelector("#moves .mv:not(.pending)")).opacity === "1";
+    return { ok: !!pending && idx === before && getComputedStyle(pending).opacity < 0.5 && ratedLooksNormal, idx, before };`);
+  await check("← still works while analysing", `
+    const before = idx;
+    __t.key({ key: "ArrowLeft" });
+    return { ok: idx === before - 1, idx, before };`);
+  await check("the current move always has its symbol while stepping mid-analysis", `
+    for (let k = 0; k < 10; k++) {
+      __t.key({ key: "ArrowRight" });
+      if (analysisRunning && idx > 0 && !evals[idx]) return { ok: false, idx };
+      await __t.sleep(200);
+    }
+    return true;`);
+  await check("once the analysis is done, every move can be reached", `
+    // A review takes at most ~3 minutes (the game budget); more when the machine is busy.
+    const done = await __t.until(() => !analysisRunning && $("status").textContent.startsWith("Análisis completo"), 480000);
+    __t.key({ key: "End" });
+    return { ok: done && idx === fens.length - 1 && !document.querySelector("#moves .mv.pending")
+             && !document.querySelector('[data-go="end"]').disabled, done, idx, fens: fens.length };`);
+  await check("if the review vanishes (service restart, other tab), the game unlocks", `
+    $("depth").value = "8";
+    openGame(games[0]); await __t.until(() => evals.length >= 1, 30000);
+    analysisRunning = true;                    // as if it were still running…
+    await poll(view, -1);                      // …when the server reports a different job
+    renderNavButtons();
+    go(fens.length - 1);
+    return { ok: !analysisRunning && idx === fens.length - 1 && !document.querySelector('[data-go="end"]').disabled, idx, fens: fens.length };`);
+  await check("a game with no moves never leaves navigation locked", `
+    openGame({ white: "A", black: "B", result: "*", plies: [] });
+    return { ok: analysisRunning === false, analysisRunning };`);
+  await check("a new play game is never limited by the old review", `
+    $("depth").value = "8";
+    $("playColor").value = "w"; $("newGame").click(); await __t.until(() => playLegal.length === 20);
+    __t.click("e2"); __t.down("e4"); await __t.until(() => __t.plies() === 2 && myTurn());
+    go(0); go(2);
+    return { ok: idx === 2 && !document.querySelector('[data-go="1"]').disabled, idx };`);
+
   // 5. Playing Black: board flipped, analysis from Black's side
   await check("playing Black flips the board and Stockfish moves first", `
     $("playColor").value = "b"; $("newGame").click();
@@ -251,6 +380,32 @@ try {
     return await __t.until(() => game.plies[0] && game.plies[0].san === "e8=N+");`);
 
   // 7. Hygiene
+  // 6. A short window (a laptop) while a review runs: the page must not jump by itself.
+  await send("browsingContext.setViewport", { context, viewport: { width: 1280, height: 520 } });
+  await check("while analysing, the page doesn't scroll by itself (short window)", `
+    const pool = games.filter((g) => g.plies.length >= 24).sort((a, b) => a.plies.length - b.plies.length).slice(0, 6);
+    const tries = pool.flatMap((g) => [20, 21, 22].map((d) => [g, d])).sort(() => Math.random() - 0.5);
+    let running = false;
+    for (const [g, d] of tries) {
+      const opt = document.createElement("option"); opt.value = String(d); $("depth").append(opt); $("depth").value = opt.value;
+      openGame(g);
+      await __t.until(() => evals.length >= 2, 30000);
+      if (analysisRunning && evals.length < fens.length - 4) { running = true; break; }
+    }
+    setTab("report");
+    go(evals.length - 1);                       // the current move is in the list, below the fold
+    const listBelowFold = $("moves").getBoundingClientRect().top > innerHeight;
+    window.scrollTo(0, 0);                      // the user scrolls back up to look at the board
+    await __t.sleep(1600);                      // three progress updates
+    return { ok: running && window.scrollY === 0, running, scrollY: window.scrollY, listBelowFold };`);
+  await check("the move list still follows the current move inside its own box", `
+    go(Math.max(1, evals.length - 1));
+    const cur = document.querySelector("#moves .cur"), box = $("moves").getBoundingClientRect();
+    if (!cur) return { ok: false, why: "no current move" };
+    const r = cur.getBoundingClientRect();
+    await stopAnalysis();                       // leave no Stockfish running behind
+    return { ok: r.top >= box.top - 1 && r.bottom <= box.bottom + 1, top: r.top, boxTop: box.top, bottom: r.bottom, boxBottom: box.bottom };`);
+  await send("browsingContext.setViewport", { context, viewport: null });
   await check("no JavaScript errors in the console", `return true;`);
   if (consoleErrors.length) results[results.length - 1] = { name: "no JavaScript errors in the console", ok: false, detail: consoleErrors.join(" | ") };
 } catch (err) {
