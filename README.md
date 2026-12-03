@@ -83,7 +83,7 @@ use it: it's free, it has no limit, and the whole code is here for you to read.
 | <img src="static/img/classifications/inaccuracy.svg" width="20" alt=""> Inaccuracy | Gives away a noticeable part of your chances. |
 | <img src="static/img/classifications/mistake.svg" width="20" alt=""> Mistake | Gives away a big part of your chances. |
 | <img src="static/img/classifications/miss.svg" width="20" alt=""> Miss | Lets a win slip: your opponent just made a big mistake and you didn't punish it, or you had a forced mate and let it go. |
-| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Blunder | Throws the game away, or lets the opponent checkmate you on the next move. (Walking into a longer forced mate is judged like any other move, by how much it lowers your chances.) |
+| <img src="static/img/classifications/blunder.svg" width="20" alt=""> Blunder | Throws the game away, or lets the opponent force checkmate when you could have avoided it, even in a position that was already lost (losing faster is worse). |
 | <img src="static/img/classifications/theory.svg" width="20" alt=""> Book | A well-known opening move. |
 | <img src="static/img/classifications/forced.svg" width="20" alt=""> Forced | The only legal move. |
 
