@@ -128,6 +128,12 @@ try {
     const ok = $("help").open && !!$("helpBody").querySelector(".welcome li");
     $("help").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     return ok && !$("help").open;`);
+  await check("nonsense PGN text is refused with a clear message", `
+    const before = games;
+    $("source").value = "pgn"; $("source").onchange(); $("pgn").value = "A"; $("load").requestSubmit();
+    const ok = await __t.until(() => $("pgn").classList.contains("bad"), 5000) && games === before;
+    $("pgn").value = ""; $("source").value = "chesscom"; $("source").onchange();
+    return ok && $("msg").className === "error";`);
   await check("clicking outside Settings closes it", `
     $("openSettings").click();
     $("settings").dispatchEvent(new MouseEvent("click", { bubbles: true }));

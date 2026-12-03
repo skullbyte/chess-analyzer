@@ -41,6 +41,8 @@ pub fn parse_pgn(pgn: &str) -> Result<Vec<Game>, BoxError> {
     let mut first_error = None;
     while let Some(game) = reader.read_game(&mut GameBuilder)? {
         match game {
+            // Stray text ("A", a lone header) parses as a game without moves: skip it.
+            Ok(game) if game.plies.is_empty() => {}
             Ok(game) => games.push(game),
             Err(err) => {
                 first_error.get_or_insert(err);
@@ -207,6 +209,13 @@ mod tests {
     fn reads_several_games() {
         let two = format!("{SCHOLARS_MATE}\n{SCHOLARS_MATE}");
         assert_eq!(parse_pgn(&two).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn text_without_moves_is_not_a_game() {
+        assert!(parse_pgn("A").unwrap().is_empty());
+        assert!(parse_pgn("hello world").unwrap().is_empty());
+        assert!(parse_pgn("[White \"Me\"]\n\n*").unwrap().is_empty());
     }
 
     #[test]

@@ -679,8 +679,11 @@ $("load").onsubmit = async (event) => {
       ? await fetch("/api/pgn", { method: "POST", body: $("pgn").value })
       : await fetch(`/api/games?source=${source}&user=${encodeURIComponent(me)}`);
     if (!res.ok) throw new Error(await res.text());
-    games = await res.json();
-    if (!games.length) return setMsg(t(source === "pgn" ? "noPgnGames" : "noGames", { user: me }), true);
+    const loaded = await res.json();
+    if (!loaded.length) {
+      return source === "pgn" ? badInput("pgn", t("noPgnGames")) : setMsg(t("noGames", { user: me }), true);
+    }
+    games = loaded; // a failed load keeps the list you had
     setMsg(t("nGames", { n: games.length }));
     renderGames();
     // Show the list if you asked for it, or if nothing else is open yet
