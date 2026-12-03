@@ -50,17 +50,17 @@ fn dir(name: &str) -> PathBuf {
 }
 
 /// Path of the fake UCI engine (`examples/fake_engine.rs`); `cargo test`
-/// builds it next to the test binary's folder.
+/// builds it into target/<profile>/examples. The test binary sits somewhere
+/// below target/<profile> (deps/ before Rust 1.100, build/…/out/ after), so
+/// look in every folder above it.
 pub fn fake_engine() -> String {
     let exe = std::env::current_exe().unwrap();
-    // target/<profile>/deps/<test binary> → target/<profile>/examples/fake_engine
+    let name = format!("fake_engine{}", std::env::consts::EXE_SUFFIX);
     let path = exe
-        .parent()
-        .and_then(|deps| deps.parent())
-        .unwrap()
-        .join("examples")
-        .join(format!("fake_engine{}", std::env::consts::EXE_SUFFIX));
-    assert!(path.exists(), "fake engine missing: `cargo test` builds it");
+        .ancestors()
+        .map(|dir| dir.join("examples").join(&name))
+        .find(|path| path.exists())
+        .expect("fake engine missing: `cargo test` builds it");
     path.to_string_lossy().into_owned()
 }
 

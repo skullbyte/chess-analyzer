@@ -2061,27 +2061,31 @@ mod golden_tests {
 
     #[test]
     fn golden_accuracy_numbers() {
+        // 9 decimals: any rule change shows, but not the last-bit rounding of
+        // exp()/ln(), which differs between Linux, Windows and macOS.
+        let n = |x: f64| format!("{x:.9}");
+        let opt = |x: Option<f64>| x.map_or("None".to_string(), n);
         let mut out = String::new();
         for cp in (-1500..=1500)
             .step_by(25)
             .chain([i32::MIN / 2, i32::MAX / 2])
         {
             out += &format!(
-                "win_percent cp={cp} white={:?} black={:?}\n",
-                win_percent(Cp(cp), true),
-                win_percent(Cp(cp), false)
+                "win_percent cp={cp} white={} black={}\n",
+                n(win_percent(Cp(cp), true)),
+                n(win_percent(Cp(cp), false))
             );
         }
         for m in [1, 2, 10, -1, -10, 0] {
-            out += &format!("win_percent mate={m} {:?}\n", win_percent(Mate(m), true));
+            out += &format!("win_percent mate={m} {}\n", n(win_percent(Mate(m), true)));
         }
         for base in [-400, 0, 400] {
             for loss in (0..=1000).step_by(10) {
                 for mover in [Color::White, Color::Black] {
                     let after = worse(base, loss, mover);
                     out += &format!(
-                        "move_accuracy {mover:?} {base} -> {after}: {:?}\n",
-                        move_accuracy(Cp(base), Cp(after), mover)
+                        "move_accuracy {mover:?} {base} -> {after}: {}\n",
+                        n(move_accuracy(Cp(base), Cp(after), mover))
                     );
                 }
             }
@@ -2100,9 +2104,11 @@ mod golden_tests {
         ];
         for wins in series {
             for first in [Color::White, Color::Black] {
+                let (white, black) = game_accuracy(wins, first);
                 out += &format!(
-                    "game_accuracy {first:?} {wins:?}: {:?}\n",
-                    game_accuracy(wins, first)
+                    "game_accuracy {first:?} {wins:?}: ({}, {})\n",
+                    opt(white),
+                    opt(black)
                 );
             }
         }
