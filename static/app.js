@@ -39,7 +39,7 @@ const TEXT = {
     done: "Analysis complete · average depth {depth}",
     startPosition: "Starting position · use ← → to move", waiting: "{san} · waiting for the engine…",
     moveIs: "{san} is {name}", moveAccuracy: "Accuracy {n}%", depthN: "depth {n}",
-    bestWas: "Best was {san}", you: "You",
+    bestWas: "Best was {san}", you: "You", player: "Player",
     youWon: "You won!", youLost: "You lost", by: "by {reason} · {result}",
     welcomeTitle: "Review your chess games for free",
     welcomeText: "Stockfish checks every move and tells you which were brilliant and which were mistakes.",
@@ -99,7 +99,7 @@ const TEXT = {
     done: "Análisis completo · profundidad media {depth}",
     startPosition: "Posición inicial · usa ← → para moverte", waiting: "{san} · esperando al motor…",
     moveIs: "{san} es {name}", moveAccuracy: "Precisión {n}%", depthN: "profundidad {n}",
-    bestWas: "La mejor era {san}", you: "Tú",
+    bestWas: "La mejor era {san}", you: "Tú", player: "Jugador",
     youWon: "¡Has ganado!", youLost: "Has perdido", by: "por {reason} · {result}",
     welcomeTitle: "Revisa tus partidas de ajedrez gratis",
     welcomeText: "Stockfish revisa cada jugada y te dice cuáles fueron brillantes y cuáles fueron errores.",
@@ -380,6 +380,40 @@ function showHelp() {
 }
 
 /** Rating at the time of the game, "(1520)", or nothing when unknown. */
+// ---------- material ----------
+const PIECE_VALUE = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+/**
+ * Material on the board, like Lichess: for each side, the pieces it has more
+ * of than the opponent (drawn as the opponent's pieces it won) and its lead in
+ * points (0 when behind or even).
+ */
+function material(fen) {
+  const diff = { q: 0, r: 0, b: 0, n: 0, p: 0 }; // white's count minus black's
+  for (const c of fen.split(" ")[0]) {
+    const type = c.toLowerCase();
+    if (type in diff) diff[type] += c === type ? -1 : 1;
+  }
+  const side = (sign, enemy) => {
+    const pieces = [];
+    for (const type of Object.keys(diff)) {
+      for (let k = 0; k < diff[type] * sign; k++) pieces.push(enemy + type.toUpperCase());
+    }
+    return { pieces, score: 0 };
+  };
+  const w = side(1, "b"), b = side(-1, "w");
+  const lead = Object.keys(diff).reduce((sum, type) => sum + diff[type] * PIECE_VALUE[type], 0);
+  if (lead > 0) w.score = lead; else b.score = -lead;
+  return { w, b };
+}
+
+/** The pieces a side won and its lead, shown next to its name. */
+function materialTag(side) {
+  const box = el("span", "mat");
+  for (const code of side.pieces) box.append(pieceImg(code, "cap"));
+  if (side.score > 0) box.append(el("span", "lead", `+${side.score}`));
+  return box;
+}
+
 const eloTag = (elo) => (elo ? el("span", "elo", `(${elo})`) : "");
 
 /** "Blitz · 3+2" from the game's speed and clock ("180+2"); "" when unknown. */
@@ -768,13 +802,14 @@ function renderReport() {
     nw.style.color = nb.style.color = CLASSES[c].color;
     counts.append(name, nw, icon(c), nb);
   }
-  const label = (color, name, elo, acc) => {
+  const label = (color, name, elo, acc, mat) => {
     const box = document.createDocumentFragment();
-    box.append(el("span", "dot " + color), el("span", "", name), eloTag(elo),
+    box.append(el("span", "dot " + color), el("span", "", name), eloTag(elo), materialTag(mat),
                el("span", "acc", acc == null ? "" : acc.toFixed(1) + "%"));
     return box;
   };
-  const white = ["w", game.white, game.white_elo, w.acc], black = ["b", game.black, game.black_elo, b.acc];
+  const mat = material(fens[idx]);
+  const white = ["w", game.white, game.white_elo, w.acc, mat.w], black = ["b", game.black, game.black_elo, b.acc, mat.b];
   const top = flipped ? white : black;
   const bottom = flipped ? black : white;
   $("topPlayer").replaceChildren(label(...top));
@@ -887,6 +922,11 @@ function render() {
   renderBoard(); renderEvalBar(); renderReport(); renderMoveCard(); renderMoves(); renderGraph();
 }
 
+/** The end-of-game sound is only for a finished game, never mid-game. */
+function gameIsOver() {
+  return mode === "play" ? !!playOver : !!game.result && game.result !== "*";
+}
+
 function go(to) {
   if (!game) return;
   const ready = lastReady();
@@ -895,7 +935,7 @@ function go(to) {
   // One step forward or back: play the sound of the move on the board.
   if (Math.abs(next - idx) === 1) {
     const ply = game.plies[Math.max(next, idx) - 1];
-    playMoveSound(ply.san, next === fens.length - 1);
+    playMoveSound(ply.san, next === fens.length - 1 && gameIsOver());
   }
   // One step: slide the piece that moved (forward) or moves back (backward).
   const step = next - idx;
@@ -988,7 +1028,8 @@ function newPlayGame() {
   const choice = $("playColor").value;
   playColor = choice === "random" ? (Math.random() < 0.5 ? "w" : "b") : choice;
   playLevel = Number($("playLevel").value);
-  const you = $("user").value.trim() || t("you"), bot = `Stockfish · ${t("level" + playLevel)}`;
+  // Always "Player": the username box belongs to the review (it may be someone else).
+  const you = t("player"), bot = `Stockfish · ${t("level" + playLevel)}`;
   game = { white: playColor === "w" ? you : bot, black: playColor === "b" ? you : bot, result: "*", plies: [] };
   fens = [START_FEN]; evals = []; playRatings = []; idx = 0; gameAcc = [null, null];
   flipped = playColor === "b"; selected = null; playOver = null; playLegal = [];
@@ -1023,8 +1064,12 @@ function addPly(p) {
 
 // Each move is rated in turn, in the background: playing on never skips one.
 // A new game (view changes) drops the old game's pending ratings.
+// Off for now (user, 2026-12-04: you shouldn't see the analysis mid-game);
+// a setting will turn it on later.
+let liveRatings = false;
 let rateChain = Promise.resolve();
 function ratePly(i) {
+  if (!liveRatings) return;
   const myView = view, ply = game.plies[i - 1];
   const earlier = i >= 2 ? fens[i - 2] : null;
   rateChain = rateChain.then(async () => {

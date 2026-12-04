@@ -94,6 +94,9 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 .board-col { display: flex; flex-direction: column; gap: 6px; }
 .player { display: flex; align-items: center; gap: 8px; font-weight: 600; height: 28px; }
 .elo { color: var(--muted); font-weight: 500; }
+.mat { display: flex; align-items: center; min-width: 0; overflow: hidden; }
+.mat .cap { width: 18px; height: 18px; margin-right: -5px; }
+.mat .lead { margin-left: 8px; color: var(--muted); font-weight: 500; font-size: 13px; }
 .player .acc { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
 .board-row { display: flex; gap: 8px; }
 #evalbar { width: 28px; border-radius: 4px; background: #403d39; position: relative; overflow: hidden; flex: none; }

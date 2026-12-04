@@ -255,6 +255,20 @@ try {
     __t.sq("c1").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 2, clientX: x, clientY: y }));
     return !document.querySelector(".drag-ghost");`);
 
+  await check("by default, playing shows no analysis (no symbols, no ratings)", `
+    await __t.sleep(3000);
+    return { ok: playRatings.filter(Boolean).length === 0 && !document.querySelector("#moves .mv img") && !document.querySelector("#board .badge"),
+      rated: playRatings.filter(Boolean).length };`);
+  await check("stepping back to the current move mid-game plays no end-of-game sound", `
+    await __t.until(() => myTurn());
+    const saved = window.play, heard = [], wasMuted = muted;
+    muted = false; window.play = (name) => heard.push(name);
+    go(idx - 1); go(idx + 1);
+    window.play = saved; muted = wasMuted;
+    return { ok: heard.length === 2 && !heard.includes("GenericNotify"), heard };`);
+  // Live ratings are off by default (a setting will turn them on later); the
+  // code stays, so check it with the switch on: rate the moves played so far.
+  await page(`liveRatings = true; for (let i = 1; i <= __t.plies(); i++) ratePly(i); return true;`);
   // Live ratings while playing: every move gets its symbol, in order, never skipped.
   await check("every move played so far gets its rating", `
     const n = __t.plies();
@@ -288,11 +302,17 @@ try {
   await check("a new game drops the old game's pending ratings", `
     await __t.until(() => myTurn());
     await tryMove(playLegal[0]);              // ratings for this move are still on their way…
+    window.__userBefore = $("user").value;
+    $("user").value = "Hikaru";               // a username loaded for the review…
     $("newGame").click();                     // …when a new game starts
     await __t.until(() => playLegal.length === 20);
     await __t.sleep(4000);
     return { ok: playRatings.length === 0 && document.querySelectorAll("#moves .mv").length === 0 && !document.querySelector("#board .badge"),
              ratings: playRatings.length };`);
+  await check("Play names you 'Player', not the username loaded for the review", `
+    const names = [game.white, game.black];
+    $("user").value = window.__userBefore;
+    return { ok: names.includes(t("player")) && !names.some((n) => n.includes("Hikaru")), names };`);
   await check("the first move of the new game is rated again", `
     __t.click("e2"); __t.down("e4");
     await __t.until(() => __t.plies() === 2 && myTurn());
@@ -485,6 +505,18 @@ try {
     const before = $("board").querySelectorAll(".check").length;
     go(idx + 1);
     return { ok: inCheck.join() === "e8" && before === 0, inCheck, before };`);
+  await check("material: the side ahead shows the pieces it won and +N", `
+    const knightDown = material("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKB1R w KQkq - 0 1");
+    const traded = material("rnbqkb1r/pppppppp/8/8/8/8/PPPPPPPP/RNBQK1NR w KQkq - 0 1"); // White won a N, Black a B: even
+    const promoted = material("4k3/8/8/8/8/8/8/Q3K3 w - - 0 1");                      // lone queen vs king
+    const m = material(fens[idx]);
+    const ahead = m.w.score > 0 ? "w" : m.b.score > 0 ? "b" : null;
+    const bar = ahead && $((ahead === "w") !== flipped ? "bottomPlayer" : "topPlayer").querySelector(".mat");
+    return { ok: knightDown.b.score === 3 && knightDown.b.pieces.join() === "wN" && knightDown.w.pieces.length === 0
+        && traded.w.score === 0 && traded.b.score === 0 && traded.w.pieces.join() === "bN" && traded.b.pieces.join() === "wB"
+        && promoted.w.score === 9 && promoted.w.pieces.join() === "bQ"
+        && !!bar && bar.textContent.includes("+" + m[ahead].score),
+      knightDown, traded, promoted, ahead, bar: bar && bar.textContent };`);
   await check("a check plays our own check sound (not the move sound); the file loads", `
     const saved = window.play, wasMuted = muted, heard = [];
     muted = false;
