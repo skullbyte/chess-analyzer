@@ -496,6 +496,15 @@ try {
   await page(`$("user").value = ${JSON.stringify(before.user)};
     if (${!before.spanish}) $("langToggle").click();`);
   await send("browsingContext.setViewport", { context, viewport: null });
+  // In-app browsers (WhatsApp, X) open links in a short window: the sticky
+  // buttons must never cover the board.
+  await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 460 } });
+  await check("short phone window (in-app browser): the buttons don't cover the board", `
+    await __t.sleep(300);
+    window.scrollTo(0, 0);
+    const board = $("board").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect();
+    return { ok: dock.top >= board.bottom - 1, boardBottom: board.bottom, dockTop: dock.top };`);
+  await send("browsingContext.setViewport", { context, viewport: null });
   await check("wide screen: the move card is back in the report panel", `
     await __t.sleep(300);
     return { ok: !!$("moveCard").closest(".side") };`);

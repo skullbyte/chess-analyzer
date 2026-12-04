@@ -240,7 +240,7 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
   /* Short label on phones, so the username box gets the room. */
   #loadBtn .long { display: none; }
   #loadBtn .short { display: inline; }
-  .dock { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
+  .dock { background: var(--bg); padding: 6px 0; }
   #moveSlot #moveCard { min-height: 44px; padding: 0 4px 4px; }
   #review { padding: 8px; gap: 8px; --size: calc(100cqw - 20px - 6px); }
   .board-row { gap: 6px; }
@@ -253,3 +253,9 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 /* Browser version only: the engine credit under the page (GPL). */
 .credit { text-align: center; font-size: 12px; color: var(--muted); margin: 16px; }
 .credit a { color: inherit; }
+/* Tall phone screens only: the buttons stay at the bottom while scrolling.
+   In a short window (an in-app browser from WhatsApp or X) they would cover
+   the board, so there they scroll with the page. */
+@media (max-width: 600px) and (min-height: 700px) {
+  .dock { position: sticky; bottom: 0; z-index: 3; }
+}
