@@ -498,12 +498,17 @@ try {
   await send("browsingContext.setViewport", { context, viewport: null });
   // In-app browsers (WhatsApp, X) open links in a short window: the sticky
   // buttons must never cover the board.
-  await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 460 } });
-  await check("short phone window (in-app browser): the buttons don't cover the board", `
-    await __t.sleep(300);
-    window.scrollTo(0, 0);
-    const board = $("board").getBoundingClientRect(), dock = document.querySelector(".dock").getBoundingClientRect();
-    return { ok: dock.top >= board.bottom - 1, boardBottom: board.bottom, dockTop: dock.top };`);
+  // Never sticky: X's in-app browser reports a short viewport to sticky
+  // positioning even when media queries see a tall one.
+  for (const height of [460, 860]) {
+    await send("browsingContext.setViewport", { context, viewport: { width: 390, height } });
+    await check(`phone window 390×${height}: the buttons don't cover the board`, `
+      await __t.sleep(300);
+      window.scrollTo(0, 0);
+      const board = $("board").getBoundingClientRect(), dock = document.querySelector(".dock");
+      const top = dock.getBoundingClientRect().top;
+      return { ok: top >= board.bottom - 1 && getComputedStyle(dock).position === "static", boardBottom: board.bottom, dockTop: top };`);
+  }
   await send("browsingContext.setViewport", { context, viewport: null });
   await check("wide screen: the move card is back in the report panel", `
     await __t.sleep(300);
