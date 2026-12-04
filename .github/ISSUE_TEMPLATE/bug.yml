@@ -1,0 +1,40 @@
+name: Something doesn't work
+description: A crash, an error message, a button that does nothing, a broken screen…
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Spanish (también en español).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the exact error message if there is one. A screenshot helps a lot (drag it here).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      placeholder: |
+        1. Load the games of a username on Lichess
+        2. Open the third game
+        3. Press ▶
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect instead?
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Windows, macOS, Linux, Web version on Android, Web version on iPhone, Web version on a computer]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version (optional)
+      placeholder: "v0.1.5, Chrome 140"

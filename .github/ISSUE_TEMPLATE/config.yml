@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Try the web version
+    url: https://skullbyte.github.io/chess-analyzer/
+    about: Review a game in your browser or on your phone, nothing to install.
+  - name: Security problem
+    url: https://github.com/skullbyte/chess-analyzer/blob/main/SECURITY.md
+    about: Please read SECURITY.md before reporting a security problem in public.

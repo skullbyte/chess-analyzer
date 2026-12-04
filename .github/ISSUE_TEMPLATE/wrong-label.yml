@@ -1,0 +1,57 @@
+name: Wrong move label
+description: A move got a label you think is wrong (brilliant, blunder, miss…).
+title: "Wrong label: "
+labels: ["classification"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The game text (PGN) is what lets me check it with the same engine.
+        You can write in English or Spanish (también en español).
+  - type: textarea
+    id: pgn
+    attributes:
+      label: The game (PGN)
+      description: "On chess.com: open the game → Share → PGN → Copy. On Lichess: the game page → Share & export → PGN. Or copy it from chess-analyzer's Games tab."
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: move
+    attributes:
+      label: Which move?
+      placeholder: "40. Rd2 (or 16... Qe6 for a Black move)"
+    validations:
+      required: true
+  - type: dropdown
+    id: got
+    attributes:
+      label: Label chess-analyzer gave
+      options: [Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Miss, Blunder, Book, Forced]
+    validations:
+      required: true
+  - type: dropdown
+    id: expected
+    attributes:
+      label: Label you expected
+      options: [Brilliant, Great, Best, Excellent, Good, Inaccuracy, Mistake, Miss, Blunder, Book, Forced]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: For example what chess.com or Lichess says, or the idea behind the move.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options: [Desktop app, Web version on a phone, Web version on a computer, "Browser version (chess-analyzer serve)"]
+    validations:
+      required: true
+  - type: input
+    id: depth
+    attributes:
+      label: Depth and version (optional)
+      description: The depth is in ⚙; the version is on the release you downloaded.
+      placeholder: "depth 22, v0.1.5"
