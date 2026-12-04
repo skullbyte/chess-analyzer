@@ -3,7 +3,7 @@
 // Run with `just e2e` while the service is running. Screenshots go to $SHOTS
 // (default: /tmp/chess-analyzer-e2e). Exit code 1 if any check fails.
 import { spawn, execSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -464,6 +464,25 @@ try {
     setTab("report");
     return { ok: !!text && card.top >= board.bottom && card.bottom <= innerHeight && window.scrollY === 0 && hiddenInPlay,
       text, cardTop: card.top, cardBottom: card.bottom, boardBottom: board.bottom, innerHeight, hiddenInPlay };`);
+  // A phone picture for the README: Morphy's Opera Game (public domain), in
+  // English, fully reviewed, on the brilliant 16.Qb8+.
+  const opera = readFileSync(new URL("../tests/fixtures/opera.pgn", import.meta.url), "utf8");
+  const before = await page(`
+    const spanish = lang !== "en", user = $("user").value;
+    $("user").value = "";                       // no real person's username in the picture
+    if (spanish) $("langToggle").click();
+    const g = (await __t.pgn(${JSON.stringify(opera)}))[0];
+    $("depth").value = "20";
+    openGame(g);
+    await __t.until(() => !analysisRunning && evals.length === fens.length && evals.every(Boolean), 120000);
+    setTab("report");
+    go(game.plies.findIndex((p) => p.san === "Qb8+") + 1);
+    window.scrollTo(0, 0);
+    return { spanish, user };`);
+  await sleep(800);
+  await screenshot("6-phone");
+  await page(`$("user").value = ${JSON.stringify(before.user)};
+    if (${before.spanish}) $("langToggle").click();`);
   await send("browsingContext.setViewport", { context, viewport: null });
   await check("wide screen: the move card is back in the report panel", `
     await __t.sleep(300);
@@ -510,7 +529,8 @@ try {
     await __t.until(() => myTurn());
     const restore = __t.hold("/api/engine-move", { delay: 1500 });
     const n = game.plies.length;
-    tryMove("g1f3");
+    // Nf3 unless the engine's last move made it illegal (a check like ...Bb4+).
+    tryMove(playLegal.includes("g1f3") ? "g1f3" : playLegal.find((m) => m.length === 4));
     await __t.until(() => thinking);
     $("resign").click();
     await __t.sleep(2500);

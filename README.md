@@ -4,15 +4,15 @@
 
 [![ci](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/skullbyte/chess-analyzer/actions/workflows/ci.yml)
 
-Open source (MIT), no minified code, tested on every change. How to check what it does: [SECURITY.md](SECURITY.md).
-
 **A free, private game review for chess.**
 Type your chess.com or Lichess username (or paste any game), and it tells you
 which moves were brilliant, which were mistakes, and how accurately each side
 played.
 
-Everything runs on your own computer with the full Stockfish engine:
-no account, no uploads, no daily limit.
+The desktop app runs the full Stockfish engine on your own computer, and
+there is a web version for phones: no account, no uploads, no daily limit.
+
+Open source (MIT), no minified code, tested on every change. How to check what it does: [SECURITY.md](SECURITY.md).
 
 > The interface is in English and Spanish (switch it at the top of the page).
 
@@ -31,6 +31,8 @@ connection, pasting a PGN and playing against the engine still work, with a
 built-in piece set and no sounds. To keep it like an app, use your
 browser's *Install app* (Android, desktop Chrome/Edge) or *Share → Add to Home
 Screen* (iPhone).
+
+<img src="docs/img/phone.png" width="260" alt="The web version on a phone: Morphy's Opera Game, with 16.Qb8+ marked brilliant under the board">
 
 > **The installers are not signed yet.** Signing needs a paid certificate or
 > approval from a free program for open-source projects (planned), so your
@@ -152,16 +154,16 @@ Go to the [Releases](../../releases) page and download the file for your
 system. Stockfish is already inside.
 
 - **Windows**: `chess-analyzer_x.y.z_x64-setup.exe`. Run it to install, then open
-  *chess-analyzer* from the Start menu. Windows may warn that the app is from an
-  unknown publisher (it isn't signed): choose *More info* and *Run anyway*.
+  *chess-analyzer* from the Start menu.
 - **macOS** (Apple Silicon): `chess-analyzer_x.y.z_aarch64.dmg`. Drag the app to
-  *Applications*. The first time, right-click it and choose *Open* (the app
-  isn't signed by Apple, so macOS asks once).
+  *Applications*.
 - **Linux**: `chess-analyzer_x.y.z_amd64.AppImage` works on any distribution:
   make it runnable (`chmod +x chess-analyzer_*.AppImage`) and open it. On
   Debian or Ubuntu you can install the `.deb` instead.
 
-The app opens in its own window and opens no network port.
+The first time, Windows and macOS warn you once because the app isn't signed
+yet ([what to click](#download)). The app opens in its own window and opens no
+network port.
 
 ### Option 2: build it yourself
 
