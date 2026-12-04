@@ -24,7 +24,11 @@ sin cuenta, sin subir nada y sin límite diario.
 macOS (Apple Silicon) o Linux. Stockfish va incluido: no hay que instalar nada más.
 
 **En el móvil o en cualquier navegador:** abre **[https://skullbyte.github.io/chess-analyzer/](https://skullbyte.github.io/chess-analyzer/)**.
-Funciona entero en tu dispositivo y también sin conexión; para tenerla como una
+El análisis se hace en tu dispositivo: gratis, sin límites y sin cuenta, y tus
+partidas no se envían a ningún sitio para analizarlas. Internet se usa para
+descargar tus partidas y, de los servidores de Lichess, las imágenes de las
+piezas y los sonidos. Sin conexión, pegar un PGN y jugar contra el motor siguen
+funcionando, con un set de piezas incluido y sin sonidos. Para tenerla como una
 app, usa *Instalar app* del navegador (Android, Chrome/Edge en el ordenador) o
 *Compartir → Añadir a pantalla de inicio* (iPhone).
 

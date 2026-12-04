@@ -23,8 +23,12 @@ no account, no uploads, no daily limit.
 **[Get the latest version](../../releases/latest)** for Windows 10/11, macOS
 (Apple Silicon) or Linux. Stockfish is included: nothing else to install.
 
-**On a phone or any browser:** open **[https://skullbyte.github.io/chess-analyzer/](https://skullbyte.github.io/chess-analyzer/)**. It runs
-entirely on your device and works offline; to keep it like an app, use your
+**On a phone or any browser:** open **[https://skullbyte.github.io/chess-analyzer/](https://skullbyte.github.io/chess-analyzer/)**. The
+analysis runs on your device: free, unlimited and with no account, and your
+games are never sent anywhere to be analysed. The internet is used to download
+your games and, from Lichess's servers, the piece images and sounds. With no
+connection, pasting a PGN and playing against the engine still work, with a
+built-in piece set and no sounds. To keep it like an app, use your
 browser's *Install app* (Android, desktop Chrome/Edge) or *Share → Add to Home
 Screen* (iPhone).
 
