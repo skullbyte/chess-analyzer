@@ -3,6 +3,10 @@
     "white": "alice",
     "black": "bob",
     "result": "0-1",
+    "white_elo": null,
+    "black_elo": null,
+    "time_control": null,
+    "speed": null,
     "plies": [
       {
         "san": "e4",
@@ -46,6 +50,10 @@
     "white": "dave",
     "black": "erin",
     "result": "1/2-1/2",
+    "white_elo": null,
+    "black_elo": null,
+    "time_control": null,
+    "speed": null,
     "plies": [
       {
         "san": "d4",

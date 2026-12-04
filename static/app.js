@@ -16,6 +16,7 @@ const TEXT = {
   en: {
     user: "Username", depthTitle: "Analysis precision", depth20: "Fast · depth 20",
     depth22: "Precise · depth 22", depth26: "Maximum · depth 26",
+    depth18: "Fast · depth 18", depth20web: "Balanced · depth 20",
     profileTitle: "How much of the computer to use", light: "Light · 2 threads",
     balanced: "Balanced · ¾ CPU", max: "Full power · all CPU",
     loadGames: "Load games", loadShort: "Load", sound: "Sound", pgnPlaceholder: "Paste one or more PGN games here",
@@ -31,6 +32,7 @@ const TEXT = {
     blunder: "Blunder", miss: "Miss",
     loading: "Loading games…", nGames: "{n} games", error: "Error: {msg}",
     nMoves: "{n} moves · {result}", win: "Win", loss: "Loss", draw: "Draw", game: "Game",
+    bullet: "Bullet", blitz: "Blitz", rapid: "Rapid", classical: "Classical", daily: "Daily",
     noMoves: "That game has no moves.", preparing: "Preparing the analysis…",
     analyseFailed: "Couldn't analyse: {msg}", busy: "Another tab is analysing a game; this one starts when it's done…", offline: "No connection to the server, retrying…",
     analysing: "Analysing with Stockfish… {done}/{total} positions",
@@ -74,6 +76,7 @@ const TEXT = {
   es: {
     user: "Usuario", depthTitle: "Precisión del análisis", depth20: "Rápido · prof. 20",
     depth22: "Preciso · prof. 22", depth26: "Máximo · prof. 26",
+    depth18: "Rápido · prof. 18", depth20web: "Equilibrado · prof. 20",
     profileTitle: "Cuánto del ordenador usar", light: "Ligero · 2 hilos",
     balanced: "Equilibrado · ¾ CPU", max: "Máximo · toda la CPU",
     loadGames: "Cargar partidas", loadShort: "Cargar", sound: "Sonido", pgnPlaceholder: "Pega aquí uno o varios PGN",
@@ -89,6 +92,7 @@ const TEXT = {
     blunder: "Error grave", miss: "Omisión",
     loading: "Cargando partidas…", nGames: "{n} partidas", error: "Error: {msg}",
     nMoves: "{n} jugadas · {result}", win: "Victoria", loss: "Derrota", draw: "Tablas", game: "Partida",
+    bullet: "Bullet", blitz: "Blitz", rapid: "Rápida", classical: "Clásica", daily: "Diaria",
     noMoves: "Esa partida no tiene jugadas.", preparing: "Preparando el análisis…",
     analyseFailed: "No se pudo analizar: {msg}", busy: "Otra pestaña está analizando una partida; esta empieza cuando termine…", offline: "Sin conexión con el servidor, reintentando…",
     analysing: "Analizando con Stockfish… {done}/{total} posiciones",
@@ -366,19 +370,32 @@ function showHelp() {
   $("help").showModal();
 }
 
+/** Rating at the time of the game, "(1520)", or nothing when unknown. */
+const eloTag = (elo) => (elo ? el("span", "elo", `(${elo})`) : "");
+
+/** "Blitz · 3+2" from the game's speed and clock ("180+2"); "" when unknown. */
+function speedText(g) {
+  if (!g.speed) return "";
+  const [base, inc = "0"] = (g.time_control || "").split("+");
+  const mins = Number(base) % 60 === 0 ? Number(base) / 60 : `${base}s`;
+  const clock = g.speed !== "daily" && /^\d+(\+\d+)?$/.test(g.time_control || "") ? ` · ${mins}+${inc}` : "";
+  return t(g.speed) + clock;
+}
+
 function renderGames() {
   const list = $("games");
   list.replaceChildren();
   games.forEach((g, i) => {
     const card = el("div", "game");
-    for (const [color, name] of [["w", g.white], ["b", g.black]]) {
+    for (const [color, name, elo] of [["w", g.white, g.white_elo], ["b", g.black, g.black_elo]]) {
       const who = el("div", "who");
-      who.append(el("span", "dot " + color), el("span", "", name));
+      who.append(el("span", "dot " + color), el("span", "", name), eloTag(elo));
       card.append(who);
     }
     const meta = el("div", "meta");
     const result = outcome(g);
-    meta.append(el("span", "", t("nMoves", { n: Math.ceil(g.plies.length / 2), result: g.result })),
+    const speed = speedText(g);
+    meta.append(el("span", "", (speed ? speed + " · " : "") + t("nMoves", { n: Math.ceil(g.plies.length / 2), result: g.result })),
                 el("span", "chip " + result, t({ win: "win", loss: "loss", draw: "draw" }[result] || "game")));
     card.append(meta);
     card.onclick = () => openGame(games[i]);
@@ -739,14 +756,15 @@ function renderReport() {
     nw.style.color = nb.style.color = CLASSES[c].color;
     counts.append(name, nw, icon(c), nb);
   }
-  const label = (name, acc) => {
+  const label = (color, name, elo, acc) => {
     const box = document.createDocumentFragment();
-    box.append(el("span", "dot " + (name === game.white ? "w" : "b")), el("span", "", name),
+    box.append(el("span", "dot " + color), el("span", "", name), eloTag(elo),
                el("span", "acc", acc == null ? "" : acc.toFixed(1) + "%"));
     return box;
   };
-  const top = flipped ? [game.white, w.acc] : [game.black, b.acc];
-  const bottom = flipped ? [game.black, b.acc] : [game.white, w.acc];
+  const white = ["w", game.white, game.white_elo, w.acc], black = ["b", game.black, game.black_elo, b.acc];
+  const top = flipped ? white : black;
+  const bottom = flipped ? black : white;
   $("topPlayer").replaceChildren(label(...top));
   $("bottomPlayer").replaceChildren(label(...bottom));
 }
@@ -1200,13 +1218,23 @@ $("resign").onclick = () => {
 
 // ---------- side panel tabs ----------
 function setTab(tab) {
-  document.querySelectorAll(".side [data-tab]").forEach((el) => {
+  document.querySelectorAll("[data-tab]").forEach((el) => {
     el.hidden = !el.dataset.tab.split(" ").includes(tab);
   });
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.show === tab));
   if (tab === "report") renderGraph(); // the graph needs to be visible to measure its size
 }
 document.querySelectorAll(".tabs button").forEach((b) => { b.onclick = () => setTab(b.dataset.show); });
+
+/** On phones the move card goes under the board (the side panel is below the
+ *  fold there); on wider screens it stays in the report panel. */
+const phone = matchMedia("(max-width: 600px)");
+const cardHome = $("moveCard").parentElement;
+function placeMoveCard() {
+  (phone.matches ? $("moveSlot") : cardHome).prepend($("moveCard"));
+}
+phone.addEventListener("change", placeMoveCard);
+placeMoveCard();
 
 /** Board in the start position, so the page never opens empty. */
 function showIdle() {

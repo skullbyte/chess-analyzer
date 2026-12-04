@@ -222,7 +222,8 @@ Por ejemplo, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 - **La versión web usa un Stockfish más pequeño** (Stockfish.js "lite", un hilo
   por motor): más débil y más lento que el de la app de escritorio, así que sus
   evaluaciones, y a veces sus etiquetas, pueden variar un poco, y una revisión
-  tarda más, sobre todo en el móvil. Las reglas que convierten evaluaciones en
+  tarda más, sobre todo en el móvil. Para ir rápida analiza a profundidad 18
+  por defecto (20 o 22 en ⚙, más lentas). Las reglas que convierten evaluaciones en
   etiquetas son el mismo código Rust, comprobado contra el de escritorio en cada
   partida de prueba.
 - **macOS: solo Apple Silicon** (M1 en adelante). En un Mac con Intel puedes

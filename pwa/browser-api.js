@@ -15,7 +15,10 @@
   const network = window.fetch.bind(window);
 
   // Same values as the desktop (src/web.rs, src/rate.rs, src/engine.rs).
-  const DEFAULT_DEPTH = 22;
+  // Depth 18: about 3× faster than 22 with Stockfish.js lite (0.9 s against
+  // 2.8 s a position on one desktop core, 2026-12-04), so a phone reviews a
+  // game in about half a minute. 20 and 22 stay in the settings.
+  const DEFAULT_DEPTH = 18;
   const GAMES_TO_FETCH = 20;
   const RATE_MS = 600;
   const SETUP_MS = 30_000;

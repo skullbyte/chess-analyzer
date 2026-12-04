@@ -65,6 +65,12 @@ replace('<script src="app.js"></script>', `<p class="credit">Runs on your device
 <script src="pkg/chess_analyzer_wasm.js"></script>
 <script src="browser-api.js"></script>
 <script src="app.js"></script>`);
+// Depth: Stockfish.js lite is slower, so 18 by default (browser-api.js), up to 22.
+replace(`        <option value="20" data-i18n="depth20"></option>
+        <option value="" selected data-i18n="depth22"></option>
+        <option value="26" data-i18n="depth26"></option>`, `        <option value="" selected data-i18n="depth18"></option>
+        <option value="20" data-i18n="depth20web"></option>
+        <option value="22" data-i18n="depth22"></option>`);
 writeFileSync(new URL("index.html", out), html);
 
 for (const file of ["app.js", "app.css"]) copy(`static/${file}`, file);

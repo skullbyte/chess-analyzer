@@ -93,6 +93,7 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
           grid-template-columns: auto minmax(320px, 420px); justify-content: center; align-items: start; }
 .board-col { display: flex; flex-direction: column; gap: 6px; }
 .player { display: flex; align-items: center; gap: 8px; font-weight: 600; height: 28px; }
+.elo { color: var(--muted); font-weight: 500; }
 .player .acc { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 500; }
 .board-row { display: flex; gap: 8px; }
 #evalbar { width: 28px; border-radius: 4px; background: #403d39; position: relative; overflow: hidden; flex: none; }
@@ -116,6 +117,7 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
 
 .controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
 .controls .btn { padding: 10px 0; font-size: 18px; }
+#moveSlot:empty { display: none; }
 
 /* ---------- side panel ---------- */
 .side { background: var(--panel); border-radius: 8px; display: flex; flex-direction: column;
@@ -238,7 +240,8 @@ dialog.panel::backdrop { background: rgba(0,0,0,.6); }
   /* Short label on phones, so the username box gets the room. */
   #loadBtn .long { display: none; }
   #loadBtn .short { display: inline; }
-  .controls { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
+  .dock { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding: 6px 0; }
+  #moveSlot #moveCard { min-height: 44px; padding: 0 4px 4px; }
   #review { padding: 8px; gap: 8px; --size: calc(100cqw - 20px - 6px); }
   .board-row { gap: 6px; }
   #evalbar { width: 20px; }

@@ -451,7 +451,35 @@ try {
     const r = cur.getBoundingClientRect();
     await stopAnalysis();                       // leave no Stockfish running behind
     return { ok: r.top >= box.top - 1 && r.bottom <= box.bottom + 1, top: r.top, boxTop: box.top, bottom: r.bottom, boxBottom: box.bottom };`);
+  await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 844 } });
+  await check("phone: the current move's label shows under the board without scrolling", `
+    await __t.sleep(300);
+    setTab("report");
+    window.scrollTo(0, 0);
+    go(1);
+    const card = $("moveCard").getBoundingClientRect(), board = $("board").getBoundingClientRect();
+    const text = $("moveCard").textContent;
+    setTab("play");                             // the review's card belongs to the report tab only
+    const hiddenInPlay = $("moveSlot").hidden;
+    setTab("report");
+    return { ok: !!text && card.top >= board.bottom && card.bottom <= innerHeight && window.scrollY === 0 && hiddenInPlay,
+      text, cardTop: card.top, cardBottom: card.bottom, boardBottom: board.bottom, innerHeight, hiddenInPlay };`);
   await send("browsingContext.setViewport", { context, viewport: null });
+  await check("wide screen: the move card is back in the report panel", `
+    await __t.sleep(300);
+    return { ok: !!$("moveCard").closest(".side") };`);
+
+  await check("ratings at the time of the game and the speed are shown", `
+    const pgn = '[White "Ann"]\\n[Black "Bo"]\\n[WhiteElo "1520"]\\n[BlackElo "1488"]\\n[TimeControl "180+2"]\\n\\n1. e4 e5 *';
+    const g = (await __t.pgn(pgn))[0], saved = games;
+    games = [g]; renderGames();
+    const card = $("games").textContent;
+    openGame(g);
+    const bars = $("topPlayer").textContent + " | " + $("bottomPlayer").textContent;
+    await stopAnalysis();
+    games = saved; renderGames();
+    return { ok: card.includes("(1520)") && card.includes("(1488)") && card.includes("Blitz · 3+2")
+      && bars.includes("Bo(1488)") && bars.includes("Ann(1520)"), card, bars };`);
 
   // 8. Races and edge cases found in the 2026-12 audit.
   await check("an engine reply lost once is asked again (no stuck game)", `
@@ -565,6 +593,11 @@ try {
       const board = $("board").getBoundingClientRect();
       return { ok: document.documentElement.scrollWidth <= innerWidth && board.width >= 300 && board.right <= innerWidth,
         scrollWidth: document.documentElement.scrollWidth, innerWidth, board: board.width };`);
+    await check("web version: depth 18 by default, 20 and 22 to choose", `
+      // Only the page's own three: earlier checks add test depths at the end.
+      const values = [...$("depth").options].slice(0, 3).map((o) => o.value).join();
+      return { ok: $("depth").value === "" && $("depth").selectedOptions[0].textContent.includes("18") && values === ",20,22",
+        values, text: $("depth").selectedOptions[0].textContent };`);
     process.kill(Number(process.env.PWA_SERVER_PID)); // the site is gone: only the service worker's copy is left
     await sleep(1000);
     await send("browsingContext.reload", { context, wait: "complete" });

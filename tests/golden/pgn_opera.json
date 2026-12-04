@@ -3,6 +3,10 @@
     "white": "Paul Morphy",
     "black": "Duke Karl / Count Isouard",
     "result": "1-0",
+    "white_elo": null,
+    "black_elo": null,
+    "time_control": null,
+    "speed": null,
     "plies": [
       {
         "san": "e4",

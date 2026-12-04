@@ -81,12 +81,17 @@
       </div>
     </div>
     <div class="player" id="bottomPlayer"></div>
+    <!-- Phones: the current move's card (moved here by app.js) sits with the
+         buttons, so its label shows next to the board without scrolling. -->
+    <div class="dock">
+    <div id="moveSlot" data-tab="report"></div>
     <div class="controls">
       <button class="btn ghost" data-go="start" data-i18n-title="first" title="Inicio">⏮</button>
       <button class="btn ghost" data-go="-1" data-i18n-title="previous" title="Anterior (←)">◀</button>
       <button class="btn ghost" data-go="1" data-i18n-title="next" title="Siguiente (→)">▶</button>
       <button class="btn ghost" data-go="end" data-i18n-title="last" title="Final">⏭</button>
       <button class="btn ghost" id="flip" data-i18n-title="flip" title="Girar tablero">⇅</button>
+    </div>
     </div>
   </div>
 

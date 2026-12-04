@@ -1,6 +1,6 @@
 [package]
 name = "chess-analyzer-wasm"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 license = "MIT"
 description = "chess-analyzer's rules compiled to WebAssembly for the browser version"

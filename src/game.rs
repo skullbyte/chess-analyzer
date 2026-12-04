@@ -30,6 +30,13 @@ pub struct Game {
     pub black: String,
     /// "1-0", "0-1", "1/2-1/2" or "*".
     pub result: String,
+    /// Ratings when the game was played (WhiteElo/BlackElo tags), if known.
+    pub white_elo: Option<u32>,
+    pub black_elo: Option<u32>,
+    /// The clock as the PGN writes it: "180+2" = 3 minutes + 2 s a move.
+    pub time_control: Option<String>,
+    /// "bullet", "blitz", "rapid", "classical" or "daily".
+    pub speed: Option<String>,
     pub plies: Vec<Ply>,
 }
 
@@ -81,6 +88,10 @@ struct Tags {
     black: String,
     result: String,
     start: Option<Chess>,
+    site: String,
+    white_elo: Option<u32>,
+    black_elo: Option<u32>,
+    time_control: Option<String>,
 }
 
 /// pgn-reader calls these methods while it walks through the PGN.
@@ -106,6 +117,11 @@ impl Visitor for GameBuilder {
             b"White" => tags.white = text,
             b"Black" => tags.black = text,
             b"Result" => tags.result = text,
+            b"Site" => tags.site = text,
+            // "?" or empty when unknown: parse() fails and it stays None.
+            b"WhiteElo" => tags.white_elo = text.parse().ok(),
+            b"BlackElo" => tags.black_elo = text.parse().ok(),
+            b"TimeControl" if !text.is_empty() && text != "?" => tags.time_control = Some(text),
             // Only standard chess: Chess960 & co. have different castling rules.
             // Lichess calls a standard game from a custom position "From Position".
             b"Variant"
@@ -125,10 +141,19 @@ impl Visitor for GameBuilder {
     }
 
     fn begin_movetext(&mut self, tags: Self::Tags) -> ControlFlow<Self::Output, Self::Movetext> {
+        let lichess = tags.site.contains("lichess.org");
         let game = Game {
             white: tags.white,
             black: tags.black,
             result: tags.result,
+            white_elo: tags.white_elo,
+            black_elo: tags.black_elo,
+            speed: tags
+                .time_control
+                .as_deref()
+                .and_then(|tc| speed(tc, lichess))
+                .map(str::to_string),
+            time_control: tags.time_control,
             plies: Vec::new(),
         };
         ControlFlow::Continue((tags.start.unwrap_or_default(), game))
@@ -181,6 +206,41 @@ impl Visitor for GameBuilder {
     }
 }
 
+/// Game speed from a PGN TimeControl ("180+2"), with the limits of the site
+/// it comes from. Both estimate the length as base + 40 × increment seconds.
+/// chess.com: bullet under 3 min, blitz under 10, then rapid. Lichess: bullet
+/// under 3 min, blitz under 8, rapid under 25, then classical. "-" (Lichess)
+/// and "1/86400" (chess.com, a day per move) are daily games.
+fn speed(time_control: &str, lichess: bool) -> Option<&'static str> {
+    if time_control == "-" {
+        return Some("daily");
+    }
+    // "1/86400": one move per day. Other "/" forms are tournament clocks
+    // ("40/7200:3600"), which have no speed name.
+    if let Some(per_move) = time_control.strip_prefix("1/") {
+        return (per_move.parse::<u32>().ok()? >= 86_400).then_some("daily");
+    }
+    let (base, increment) = time_control.split_once('+').unwrap_or((time_control, "0"));
+    // Checked: a PGN is untrusted text, and absurd numbers must not overflow.
+    let seconds = increment
+        .parse::<u32>()
+        .ok()?
+        .checked_mul(40)?
+        .checked_add(base.parse::<u32>().ok()?)?;
+    let limits: &[(u32, &str)] = if lichess {
+        &[(180, "bullet"), (480, "blitz"), (1500, "rapid")]
+    } else {
+        &[(180, "bullet"), (600, "blitz")]
+    };
+    let slower = if lichess { "classical" } else { "rapid" };
+    Some(
+        limits
+            .iter()
+            .find(|(limit, _)| seconds < *limit)
+            .map_or(slower, |(_, name)| name),
+    )
+}
+
 /// Engine move ("g1f3") → human notation ("Nf3") in the position `fen`.
 pub fn uci_to_san(fen: &str, uci: &str) -> Option<String> {
     let pos = parse_fen(fen).ok()?;
@@ -191,6 +251,65 @@ pub fn uci_to_san(fen: &str, uci: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_ratings_and_clock_from_the_tags() {
+        let pgn = r#"[Site "Chess.com"]
+[White "Alice"]
+[Black "Bob"]
+[WhiteElo "1520"]
+[BlackElo "?"]
+[TimeControl "180+2"]
+
+1. e4 e5 *
+"#;
+        let game = &parse_pgn(pgn).unwrap()[0];
+        assert_eq!((game.white_elo, game.black_elo), (Some(1520), None));
+        assert_eq!(game.time_control.as_deref(), Some("180+2"));
+        assert_eq!(game.speed.as_deref(), Some("blitz"));
+        // No tags at all: nothing made up.
+        let game = &parse_pgn("1. e4 e5 *").unwrap()[0];
+        assert_eq!(
+            (
+                game.white_elo,
+                game.time_control.clone(),
+                game.speed.clone()
+            ),
+            (None, None, None)
+        );
+    }
+
+    #[test]
+    fn speed_follows_each_sites_own_limits() {
+        // Estimated length = base + 40 × increment, in seconds.
+        let chesscom = |tc| speed(tc, false);
+        assert_eq!(chesscom("60"), Some("bullet"));
+        assert_eq!(chesscom("120+1"), Some("bullet")); // 160 s
+        assert_eq!(chesscom("180"), Some("blitz"));
+        assert_eq!(chesscom("300+5"), Some("blitz")); // 500 s
+        assert_eq!(chesscom("600"), Some("rapid"));
+        assert_eq!(chesscom("3600"), Some("rapid"));
+        assert_eq!(chesscom("1/86400"), Some("daily"));
+        // Lichess: blitz under 8 minutes, classical from 25.
+        let lichess = |tc| speed(tc, true);
+        assert_eq!(lichess("15"), Some("bullet"));
+        assert_eq!(lichess("300+5"), Some("rapid"));
+        assert_eq!(lichess("1500"), Some("classical"));
+        assert_eq!(lichess("-"), Some("daily"));
+        // Unreadable, missing, absurd or not a single clock: unknown.
+        assert_eq!(chesscom("?"), None);
+        assert_eq!(chesscom(""), None);
+        assert_eq!(chesscom("4000000000+200000000"), None);
+        assert_eq!(chesscom("40/7200:3600"), None); // 40 moves in 2 h, then 1 h
+        assert_eq!(chesscom("1/3600"), None); // "per move" but not a daily game
+    }
+
+    #[test]
+    fn a_lichess_game_uses_lichess_limits() {
+        let pgn = "[Site \"https://lichess.org/abcd1234\"]\n[TimeControl \"300+5\"]\n\n1. e4 e5 *";
+        let game = &parse_pgn(pgn).unwrap()[0];
+        assert_eq!(game.speed.as_deref(), Some("rapid")); // blitz on chess.com
+    }
 
     #[test]
     fn converts_engine_moves_to_san() {

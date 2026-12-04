@@ -217,7 +217,8 @@ For example, `ANALYSIS_THREADS=8 chess-analyzer serve`.
 - **The web version uses a smaller Stockfish** (Stockfish.js "lite",
   one thread per engine): weaker and slower than the desktop app's, so its
   evaluations, and sometimes its labels, can differ a little, and a review
-  takes longer, above all on phones. The rules that turn evaluations into
+  takes longer, above all on phones. To stay quick it reviews at depth 18
+  by default (20 or 22 in ⚙, slower). The rules that turn evaluations into
   labels are the same Rust code, checked against the desktop's on every test
   game.
 - **macOS: Apple Silicon only** (M1 and later). Intel Macs can
