@@ -32,7 +32,7 @@ funcionando, con un set de piezas incluido y sin sonidos. Para tenerla como una
 app, usa *Instalar app* del navegador (Android, Chrome/Edge en el ordenador) o
 *Compartir → Añadir a pantalla de inicio* (iPhone).
 
-<img src="docs/img/phone.png" width="260" alt="La versión web en un móvil: la Partida de la Ópera de Morphy, con 16.Qb8+ marcada como brillante debajo del tablero">
+<p align="center"><img src="docs/img/phone-es.png" width="300" alt="La versión web en un móvil: la Partida de la Ópera de Morphy, con 16.Qb8+ marcada como brillante debajo del tablero"></p>
 
 > **Los instaladores todavía no están firmados.** Firmarlos requiere un
 > certificado de pago o la aprobación de un programa gratuito para proyectos de

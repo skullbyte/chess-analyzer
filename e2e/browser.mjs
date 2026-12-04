@@ -479,10 +479,22 @@ try {
     go(game.plies.findIndex((p) => p.san === "Qb8+") + 1);
     window.scrollTo(0, 0);
     return { spanish, user };`);
+  await check("switching language redraws the review's status line", `
+    const before = $("status").textContent;
+    $("langToggle").click();
+    const after = $("status").textContent;
+    $("langToggle").click();
+    return { ok: before !== after && after !== "", before, after };`);
+  // Sharp like a real phone screen (3 pixels per CSS pixel), in both languages.
+  await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 844 }, devicePixelRatio: 3 });
   await sleep(800);
   await screenshot("6-phone");
+  await page(`$("langToggle").click(); setMsg("");`); // now Spanish; no "20 games" line
+  await sleep(800);
+  await screenshot("6-phone-es");
+  await send("browsingContext.setViewport", { context, viewport: { width: 390, height: 844 }, devicePixelRatio: null });
   await page(`$("user").value = ${JSON.stringify(before.user)};
-    if (${before.spanish}) $("langToggle").click();`);
+    if (${!before.spanish}) $("langToggle").click();`);
   await send("browsingContext.setViewport", { context, viewport: null });
   await check("wide screen: the move card is back in the report panel", `
     await __t.sleep(300);

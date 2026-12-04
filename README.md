@@ -32,7 +32,7 @@ built-in piece set and no sounds. To keep it like an app, use your
 browser's *Install app* (Android, desktop Chrome/Edge) or *Share → Add to Home
 Screen* (iPhone).
 
-<img src="docs/img/phone.png" width="260" alt="The web version on a phone: Morphy's Opera Game, with 16.Qb8+ marked brilliant under the board">
+<p align="center"><img src="docs/img/phone.png" width="300" alt="The web version on a phone: Morphy's Opera Game, with 16.Qb8+ marked brilliant under the board"></p>
 
 > **The installers are not signed yet.** Signing needs a paid certificate or
 > approval from a free program for open-source projects (planned), so your

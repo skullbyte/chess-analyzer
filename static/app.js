@@ -138,6 +138,14 @@ function t(key, vars = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? "");
 }
 
+/** The review's status line, kept as text key + values so that a language
+ *  switch can draw it again in the new language. */
+let statusLine = ["idle", {}];
+function setStatus(key, values = {}) {
+  statusLine = [key, values];
+  $("status").textContent = t(key, values);
+}
+
 /** Game-end reason from the server (it sends Spanish) in the current language. */
 function reasonText(reason) {
   return lang === "es" ? reason : t(reason);
@@ -206,6 +214,7 @@ $("lang").addEventListener("change", () => {
   fillThemeMenus();
   // Texts drawn earlier (game list, status line) are redrawn in the new language.
   if (games.length) { renderGames(); setMsg(t("nGames", { n: games.length })); }
+  setStatus(...statusLine);
   if (idle) showIdle(); else { render(); updatePlayStatus(); }
 });
 
@@ -453,7 +462,7 @@ async function openGame(g, asBlack) {
   flipped = asBlack ?? game.black.toLowerCase() === me;
   $("whiteName").textContent = game.white;
   $("blackName").textContent = game.black;
-  $("status").textContent = t("preparing");
+  setStatus("preparing");
   render();
   await stopAnalysis(); // only one analysis at a time: drop the previous game's
   if (myView !== view) return;
@@ -467,7 +476,7 @@ async function openGame(g, asBlack) {
       if (myView !== view) return;
       // 409: another tab is analysing. Wait for it instead of stopping it.
       if (err.status === 409) {
-        $("status").textContent = t("busy");
+        setStatus("busy");
         await new Promise((r) => setTimeout(r, 2000));
         if (myView !== view) return;
         continue;
@@ -498,7 +507,7 @@ async function poll(myView, job) {
     // No answer: don't keep the game locked while we wait. Back online, the
     // next progress locks unrated moves again if the review is still running.
     if (myView === view) { analysisRunning = false; render(); }
-    $("status").textContent = t("offline");
+    setStatus("offline");
     setTimeout(() => poll(myView, job), 2000);
     return;
   }
@@ -517,9 +526,9 @@ async function poll(myView, job) {
   gameAcc = progress.game_accuracy || [null, null];
   total = progress.total || total;
   $("progress").style.width = (100 * evals.length / total) + "%";
-  $("status").textContent = progress.error ? t("error", { msg: progress.error })
-    : progress.running ? t("analysing", { done: evals.length, total })
-    : t("done", { depth: avgDepth() });
+  if (progress.error) setStatus("error", { msg: progress.error });
+  else if (progress.running) setStatus("analysing", { done: evals.length, total });
+  else setStatus("done", { depth: avgDepth() });
   if (changed) render(); // nothing new: leave the page alone
   if (progress.running) setTimeout(() => poll(myView, job), 500);
 }
@@ -1243,7 +1252,7 @@ function showIdle() {
   idle = true;
   game = { white: t("white"), black: t("black"), result: "*", plies: [] };
   fens = [START_FEN]; evals = []; playRatings = []; idx = 0;
-  $("status").textContent = t("idle");
+  setStatus("idle");
   if (!games.length) renderWelcome();
   setTab("games");
   render();
