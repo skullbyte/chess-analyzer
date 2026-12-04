@@ -584,6 +584,8 @@ function renderBoard() {
   const cls = idx > 0 && ratingAt(idx) ? ratingAt(idx).classification : null;
   const color = cls ? CLASSES[cls].color : "#f6f669";
   const from = ply ? ply.uci.slice(0, 2) : "", to = ply ? ply.uci.slice(2, 4) : "";
+  // Like Lichess: the king in check glows red ("K" white, "k" black).
+  const checkedKing = ply && /[+#]$/.test(ply.san) ? (fens[idx].split(" ")[1] === "w" ? "K" : "k") : null;
   for (let r = 0; r < 8; r++) {
     for (let f = 0; f < 8; f++) {
       const file = flipped ? 7 - f : f, rank = flipped ? r : 7 - r;
@@ -595,6 +597,7 @@ function renderBoard() {
         const hl = el("div", "hl"); hl.style.background = color; sq.append(hl);
       }
       const p = grid[7 - rank][file];
+      if (p && p === checkedKing) sq.append(el("div", "check"));
       if (p) sq.append(pieceImg(`${p === p.toUpperCase() ? "w" : "b"}${p.toUpperCase()}`, "piece"));
       if (f === 0) sq.append(el("span", "coord rank", rank + 1));
       if (r === 7) sq.append(el("span", "coord file", "abcdefgh"[file]));
@@ -918,16 +921,18 @@ $("soundOn").onchange = () => {
 };
 
 function play(name) {
-  const sound = SOUNDS[name] ??= new Audio(SOUND_URL + name + ".mp3");
+  // "check" is our own sound, built into the app (Lichess's standard set has none).
+  const url = name === "check" ? "img/check.mp3" : SOUND_URL + name + ".mp3";
+  const sound = SOUNDS[name] ??= new Audio(url);
   sound.currentTime = 0; // restart if the previous move is still playing
   sound.play().catch(() => {}); // offline or blocked: stay silent
 }
 
 function playMoveSound(san, last) {
   if (muted) return;
-  if (san.includes("x")) play("Capture");
+  if (san.includes("+") || san.includes("#")) play("check"); // like chess.com: replaces the move sound
+  else if (san.includes("x")) play("Capture");
   else play("Move");
-  if (san.includes("+") || san.includes("#")) play("Check");
   if (last) play("GenericNotify");
 }
 

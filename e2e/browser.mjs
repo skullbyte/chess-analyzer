@@ -479,6 +479,22 @@ try {
     go(game.plies.findIndex((p) => p.san === "Qb8+") + 1);
     window.scrollTo(0, 0);
     return { spanish, user };`);
+  await check("a king in check gets a red square (only while in check)", `
+    const inCheck = [...$("board").querySelectorAll(".check")].map((e) => e.closest(".sq").dataset.square);
+    go(idx - 1);
+    const before = $("board").querySelectorAll(".check").length;
+    go(idx + 1);
+    return { ok: inCheck.join() === "e8" && before === 0, inCheck, before };`);
+  await check("a check plays our own check sound (not the move sound); the file loads", `
+    const saved = window.play, wasMuted = muted, heard = [];
+    muted = false;
+    window.play = (name) => heard.push(name);
+    playMoveSound("Qb8+", false); const check = heard.join();
+    heard.length = 0; playMoveSound("Nxd7", false); const capture = heard.join();
+    window.play = saved; muted = wasMuted;
+    const file = await fetch("img/check.mp3");
+    return { ok: check === "check" && capture === "Capture" && file.ok && file.headers.get("content-type") === "audio/mpeg",
+      check, capture, status: file.status, type: file.headers.get("content-type") };`);
   await check("switching language redraws the review's status line", `
     const before = $("status").textContent;
     $("langToggle").click();

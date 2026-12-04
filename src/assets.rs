@@ -1,8 +1,14 @@
-//! Images built into the binary (served at /img/<name>).
+//! Images and the check sound built into the binary (served at /img/<name>).
 //! Pieces: Chessnut by Alexis Luengas (Apache-2.0), as served by Lichess. Classification icons: our own (static/img/classifications).
+//! Check sound: our own, generated for this project from filtered noise (static/img/sounds).
 
 /// (file name, bytes, content type)
 const FILES: &[(&str, &[u8], &str)] = &[
+    (
+        "check.mp3",
+        include_bytes!("../static/img/sounds/check.mp3"),
+        "audio/mpeg",
+    ),
     (
         "bB.svg",
         include_bytes!("../static/img/pieces/bB.svg"),

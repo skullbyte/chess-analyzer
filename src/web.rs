@@ -652,6 +652,13 @@ mod tests {
     }
 
     #[test]
+    fn router_serves_our_own_check_sound() {
+        let sound = ask("/img/check.mp3", "localhost");
+        assert_eq!(sound.status(), StatusCode::OK);
+        assert_eq!(sound.headers()[header::CONTENT_TYPE], "audio/mpeg");
+    }
+
+    #[test]
     fn router_reads_posted_games_without_a_network_port() {
         use tower::ServiceExt;
         let request = axum::http::Request::post("/api/pgn")

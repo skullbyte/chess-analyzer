@@ -1,7 +1,7 @@
 // Assembles the browser version (PWA) into target/pwa, after `wasm-bindgen`
 // has put the rules in target/pwa/pkg (see `just pwa`):
 // - the page (static/) with a CSP <meta> tag, the manifest and browser-api.js;
-// - every image, flat in img/ (the server's /img/<name>);
+// - every image and the check sound, flat in img/ (the server's /img/<name>);
 // - Stockfish.js (GPL-3.0, single-threaded "lite" build), downloaded at a
 //   pinned version and checked against its SHA-256 before use;
 // - sw.js, the service worker that keeps all of it for offline use.
@@ -78,7 +78,7 @@ copy("pwa/browser-api.js", "browser-api.js");
 copy("pwa/manifest.webmanifest", "manifest.webmanifest");
 mkdirSync(new URL("icons", out), { recursive: true });
 for (const icon of readdirSync(at("pwa/icons"))) copy(`pwa/icons/${icon}`, `icons/${icon}`);
-for (const dir of ["pieces", "classifications"]) {
+for (const dir of ["pieces", "classifications", "sounds"]) {
   for (const file of readdirSync(at(`static/img/${dir}`))) copy(`static/img/${dir}/${file}`, `img/${file}`);
 }
 
